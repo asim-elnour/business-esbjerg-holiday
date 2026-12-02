@@ -1,6 +1,13 @@
 using Api;
+using Api.Data;
+using LinqToDB;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// DB min user secrets ala el PC, w min fly secrets online
+var connectionString = builder.Configuration["DB"] ?? throw new InvalidOperationException("Set DB to a PostgreSQL connection string");
+var dataOptions = new DataOptions<HolidayDb>(new DataOptions().UsePostgreSQL(connectionString));
+builder.Services.AddScoped<HolidayDb>(_ => new HolidayDb(dataOptions));
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApiDocument(settings => settings.Title = "Holiday API");
