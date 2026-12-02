@@ -1,0 +1,47 @@
+# kol push aw PR la main bibni w bijarreb el server wel client
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Build and test
+        run: dotnet test server/Holiday.slnx
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install
+        working-directory: ./client
+        run: bun install
+
+      # bun build ma bifhas el types, tsc bifhashom
+      - name: Type check
+        working-directory: ./client
+        run: bunx tsc --noEmit
+
+      - name: Build
+        working-directory: ./client
+        run: bun run build
