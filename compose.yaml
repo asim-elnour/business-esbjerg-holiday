@@ -1,0 +1,13 @@
+# bas lal PC, el database online bitkun ala Render
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: holiday
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      # schema.sql bishtghel lahalo awwal marra el database btibda
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
