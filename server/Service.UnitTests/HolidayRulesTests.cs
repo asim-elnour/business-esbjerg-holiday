@@ -59,8 +59,8 @@ public class HolidayRulesTests
         var newPerson = TestData.Employee(new DateTime(2026, 9, 21));
         var leaving = TestData.Employee(new DateTime(2025, 9, 1), new DateTime(2026, 10, 10));
 
-        // rates jdida bil 2027
-        settings.Add(new Setting { Name = "weeks1to5_days_per_month", Value = 2.16m, ValidFrom = new DateTime(2027, 9, 1) });
+        // rate jdid min March 2027 (bnuss sanat el ferie), w el usbu el sadis maskur min 2027
+        settings.Add(new Setting { Name = "weeks1to5_days_per_month", Value = 2.16m, ValidFrom = new DateTime(2027, 3, 1) });
         settings.Add(new Setting { Name = "week6_enabled", Value = 0m, ValidFrom = new DateTime(2027, 1, 1) });
 
         // Act
@@ -69,6 +69,7 @@ public class HolidayRulesTests
         var partTimeOctober = Earned(anna, partTime, HolidayRules.Weeks1To5, 2026, 10);
         var partTimeWeek6 = Earned(anna, partTime, HolidayRules.Week6, 2026, 10);
         var september2026 = Earned(anna, schedules, HolidayRules.Weeks1To5, 2026, 9);
+        var march2027 = Earned(anna, schedules, HolidayRules.Weeks1To5, 2027, 3);
         var september2027 = Earned(anna, schedules, HolidayRules.Weeks1To5, 2027, 9);
         var week6Off = Earned(anna, schedules, HolidayRules.Week6, 2027, 10);
         var startedMidMonth = Earned(newPerson, schedules, HolidayRules.Weeks1To5, 2026, 9);
@@ -82,8 +83,9 @@ public class HolidayRulesTests
         Assert.Equal(12.48m, partTimeOctober);
         Assert.Equal(2.50m, partTimeWeek6);
 
-        // el rates el jdida ma bighayyru el madi
+        // el rate el jdid ma bighayyer el madi wala el sana elli bdat, byibda min 1 September 2027
         Assert.Equal(15.39m, september2026);
+        Assert.Equal(15.39m, march2027);
         Assert.Equal(15.98m, september2027);
         Assert.Equal(0m, week6Off);
 
@@ -155,10 +157,10 @@ public class HolidayRulesTests
         // Arrange: ijaza maqbula 7-11 December 2026
         AddRequest(new DateTime(2026, 12, 7), new DateTime(2026, 12, 11));
 
-        // Act
+        // Act: talab ghalat = ValidationException (400), byitdarab maa el mahfuz = InvalidOperationException (409)
         var backwards = Assert.Throws<ValidationException>(() => Check(HolidayRules.Weeks1To5, new DateTime(2026, 12, 11), new DateTime(2026, 12, 7)));
         var weekend = Assert.Throws<ValidationException>(() => Check(HolidayRules.Weeks1To5, new DateTime(2026, 12, 5), new DateTime(2026, 12, 6)));
-        var twice = Assert.Throws<ValidationException>(() => Check(HolidayRules.Week6, new DateTime(2026, 12, 10), new DateTime(2026, 12, 14)));
+        var twice = Assert.Throws<InvalidOperationException>(() => Check(HolidayRules.Week6, new DateTime(2026, 12, 10), new DateTime(2026, 12, 14)));
 
         // Assert
         Assert.Equal("The last day is before the first day", backwards.Message);
@@ -174,13 +176,13 @@ public class HolidayRulesTests
 
         // Act: Anna btibda 1 September, awwal usbu (-37) masmuh, yom zyada la
         Check(HolidayRules.Weeks1To5, new DateTime(2025, 9, 1), new DateTime(2025, 9, 5));
-        var tooMuch = Assert.Throws<ValidationException>(() => Check(HolidayRules.Weeks1To5, new DateTime(2025, 9, 1), new DateTime(2025, 9, 8)));
+        var tooMuch = Assert.Throws<InvalidOperationException>(() => Check(HolidayRules.Weeks1To5, new DateTime(2025, 9, 1), new DateTime(2025, 9, 8)));
 
         // el usbu el sadis bala dain, w Anna ma kasabat shi bil 2024
-        var week6 = Assert.Throws<ValidationException>(() => Check(HolidayRules.Week6, new DateTime(2026, 3, 2), new DateTime(2026, 3, 2)));
+        var week6 = Assert.Throws<InvalidOperationException>(() => Check(HolidayRules.Week6, new DateTime(2026, 3, 2), new DateTime(2026, 3, 2)));
 
         // 7 ayyam fi August baad July: -30.69, bas fi 31 August -15.30
-        var august = Assert.Throws<ValidationException>(() => HolidayRules.CheckRequest(anna, schedules, settings, daysOff, withJuly, HolidayRules.Weeks1To5, new DateTime(2026, 8, 3), new DateTime(2026, 8, 11)));
+        var august = Assert.Throws<InvalidOperationException>(() => HolidayRules.CheckRequest(anna, schedules, settings, daysOff, withJuly, HolidayRules.Weeks1To5, new DateTime(2026, 8, 3), new DateTime(2026, 8, 11)));
 
         // Assert
         Assert.Equal("Not enough hours", tooMuch.Message);
@@ -203,11 +205,15 @@ public class HolidayRulesTests
         // 3 asabi fil seif, matlubin min January: kolshi tamam
         var allFine = Warnings(new DateTime(2026, 7, 6), new DateTime(2026, 7, 24), new DateTime(2026, 1, 5));
 
+        // el usbu el sadis el mowazzaf biqarrer imta, fa bala tahzirat hatta law qarib
+        var week6 = HolidayRules.Warnings(anna, schedules, settings, daysOff, requests, HolidayRules.Week6, new DateTime(2026, 12, 7), new DateTime(2026, 12, 9), new DateTime(2026, 12, 1));
+
         // Assert
         Assert.Equal(new List<string> { "Short notice" }, shortNotice);
         Assert.Equal(new List<string> { "Less than 5 days in a row" }, fewDays);
         Assert.Equal(new List<string> { "Too few hours left for the summer holiday" }, lowSummer);
         Assert.Empty(allFine);
+        Assert.Empty(week6);
     }
 
     [Fact]
@@ -218,7 +224,7 @@ public class HolidayRulesTests
 
         // Act: qabl ma tibda tamam, baad ma bdat la
         HolidayRules.CheckCancel(holiday, new DateTime(2026, 12, 1));
-        var started = Assert.Throws<ValidationException>(() => HolidayRules.CheckCancel(holiday, new DateTime(2026, 12, 8)));
+        var started = Assert.Throws<InvalidOperationException>(() => HolidayRules.CheckCancel(holiday, new DateTime(2026, 12, 8)));
 
         // Assert
         Assert.Equal("This holiday has already started", started.Message);
@@ -231,7 +237,7 @@ public class HolidayRulesTests
         settings.Add(new Setting { Name = "transfer_enabled", Value = 1m, ValidFrom = new DateTime(2026, 1, 1) });
 
         // Act: usbu wahad bas
-        var off = Assert.Throws<ValidationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2025, 10, 15)));
+        var off = Assert.Throws<InvalidOperationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2025, 10, 15)));
         HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2026, 10, 15));
         var tooMuch = Assert.Throws<ValidationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37.5m, new DateTime(2026, 10, 15)));
 
