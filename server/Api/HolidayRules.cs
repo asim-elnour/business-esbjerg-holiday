@@ -94,15 +94,106 @@ public static class HolidayRules
         return earned;
     }
 
-    public static Period PeriodFor(string account, int year) => throw new NotImplementedException();
+    // ferie 1-5: btiksab sep la aug, w btisrif la akhir dec el sana el jaya
+    // el usbu el sadis: btiksab jan la dec, w btisrif min may la april baadha
+    public static Period PeriodFor(string account, int year)
+    {
+        if (account == Weeks1To5)
+            return new Period(new DateTime(year, 9, 1), new DateTime(year + 1, 8, 31), new DateTime(year, 9, 1), new DateTime(year + 1, 12, 31));
 
-    public static List<Period> UsableOn(string account, DateTime day) => throw new NotImplementedException();
+        return new Period(new DateTime(year, 1, 1), new DateTime(year, 12, 31), new DateTime(year + 1, 5, 1), new DateTime(year + 2, 4, 30));
+    }
 
-    public static List<LedgerLine> Ledger(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime until) => throw new NotImplementedException();
+    public static List<Period> UsableOn(string account, DateTime day)
+    {
+        var usable = new List<Period>();
+        for (var year = day.Year - 2; year <= day.Year; year++)
+        {
+            var period = PeriodFor(account, year);
+            if (period.UseFrom <= day && day <= period.UseTo) usable.Add(period);
+        }
 
-    public static decimal Balance(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime date) => throw new NotImplementedException();
+        return usable;
+    }
 
-    public static List<Expiry> Expiries(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime today) => throw new NotImplementedException();
+    // ma bnkhazzen el lines, bnhsibhom kol marra min el schedules wel ayyam
+    public static List<LedgerLine> Ledger(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime until)
+    {
+        var periods = new List<Period>();
+        for (var year = user.FirstDay.Year - 1; year <= until.Year; year++)
+        {
+            var period = PeriodFor(account, year);
+            if (period.EarnTo >= user.FirstDay && period.EarnFrom <= until) periods.Add(period);
+        }
+
+        var lines = new List<LedgerLine>();
+
+        // earned: kol shahr binzal fi akhir el shahr
+        foreach (var period in periods)
+        {
+            for (var month = period.EarnFrom; month < period.EarnTo; month = month.AddMonths(1))
+            {
+                var endOfMonth = month.AddMonths(1).AddDays(-1);
+                if (endOfMonth > until) break;
+
+                var hours = EarnedInMonth(user, schedules, settings, account, month.Year, month.Month);
+                if (hours > 0) lines.Add(new LedgerLine(endOfMonth, "earned", hours, period.UseTo));
+            }
+        }
+
+        // spent: el saat el aqdam awwal, w iza khilsu kollhom bisir dain bil fatra el jdida
+        foreach (var day in holidayDays.Where(d => d <= until).Order())
+        {
+            var cost = DayCost(schedules, daysOff, day);
+            var usable = periods.Where(p => p.UseFrom <= day && day <= p.UseTo).OrderBy(p => p.UseTo).ToList();
+            if (cost == 0 || usable.Count == 0) continue;
+
+            foreach (var period in usable)
+            {
+                var left = lines.Where(l => l.Expires == period.UseTo && l.Date <= day).Sum(l => l.Hours);
+                var take = Math.Min(cost, Math.Max(left, 0));
+                if (take == 0) continue;
+
+                lines.Add(new LedgerLine(day, "spent", -take, period.UseTo));
+                cost -= take;
+            }
+
+            if (cost > 0) lines.Add(new LedgerLine(day, "spent", -cost, usable.Last().UseTo));
+        }
+
+        // expired: elli ma ansaraf la akhir el fatra biruh
+        foreach (var period in periods.Where(p => p.UseTo <= until))
+        {
+            var left = lines.Where(l => l.Expires == period.UseTo).Sum(l => l.Hours);
+            if (left > 0) lines.Add(new LedgerLine(period.UseTo, "expired", -left, period.UseTo));
+        }
+
+        return lines.OrderBy(l => l.Date).ToList();
+    }
+
+    // el saldo: bas el saat elli mumkin tisrifha fi hadha el yom
+    public static decimal Balance(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime date)
+    {
+        var lines = Ledger(user, schedules, settings, daysOff, holidayDays, account, date);
+        var usable = UsableOn(account, date);
+
+        var balance = lines.Where(l => usable.Any(p => p.UseTo == l.Expires)).Sum(l => l.Hours);
+        return Math.Round(balance, 2);
+    }
+
+    // imta btikhlas kol fatra, w qaddeish byidall fiha saat
+    public static List<Expiry> Expiries(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime today)
+    {
+        var expiries = new List<Expiry>();
+        foreach (var period in UsableOn(account, today))
+        {
+            var lines = Ledger(user, schedules, settings, daysOff, holidayDays, account, period.UseTo);
+            var left = lines.Where(l => l.Expires == period.UseTo && l.Kind != "expired").Sum(l => l.Hours);
+            expiries.Add(new Expiry(period.UseTo, Math.Round(left, 2)));
+        }
+
+        return expiries;
+    }
 }
 
 public record Period(DateTime EarnFrom, DateTime EarnTo, DateTime UseFrom, DateTime UseTo);
