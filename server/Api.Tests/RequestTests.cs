@@ -68,4 +68,28 @@ public class RequestTests
         // 3 asabi fil seif, matlubin min January: kolshi tamam
         Assert.Empty(Warnings(new DateTime(2026, 7, 6), new DateTime(2026, 7, 24), new DateTime(2026, 1, 5)));
     }
+
+    [Fact]
+    public void Cancel_and_transfer()
+    {
+        // el ijaza bnlghiha qabl ma tibda bas
+        var holiday = new HolidayRequest { Kind = "holiday", Account = HolidayRules.Weeks1To5, FirstDay = new DateTime(2026, 12, 7), LastDay = new DateTime(2026, 12, 11), Status = "approved" };
+        HolidayRules.CheckCancel(holiday, new DateTime(2026, 12, 1));
+        var started = Assert.Throws<ValidationException>(() => HolidayRules.CheckCancel(holiday, new DateTime(2026, 12, 8)));
+
+        // el naql maskur hallaq, w lamma yinfatah usbu wahad bas
+        var off = Assert.Throws<ValidationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2026, 10, 15)));
+        settings.Add(new Setting { Name = "transfer_enabled", Value = 1m, ValidFrom = new DateTime(2026, 1, 1) });
+        HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2026, 10, 15));
+        var tooMuch = Assert.Throws<ValidationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37.5m, new DateTime(2026, 10, 15)));
+
+        // 37 saat manqula ma biruhu fi 31 December: 61.57 + 37
+        requests.Add(new HolidayRequest { Kind = "transfer", Account = HolidayRules.Weeks1To5, Hours = 37m, Status = "approved", AskedAt = new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero) });
+        var balance = HolidayRules.Balance(anna, schedules, settings, daysOff, requests, HolidayRules.Weeks1To5, new DateTime(2027, 1, 1));
+
+        Assert.Equal("This holiday has already started", started.Message);
+        Assert.Equal("Transfer is not allowed", off.Message);
+        Assert.Equal("You can transfer at most 1 week", tooMuch.Message);
+        Assert.Equal(98.57m, balance);
+    }
 }
