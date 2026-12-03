@@ -194,6 +194,16 @@ public static class HolidayRules
 
         return expiries;
     }
+
+    public static List<DateTime> Days(DateTime firstDay, DateTime lastDay) => throw new NotImplementedException();
+
+    public static decimal RequestHours(List<Schedule> schedules, List<DateTime> daysOff, DateTime firstDay, DateTime lastDay) => throw new NotImplementedException();
+
+    public static List<DateTime> HolidayDays(List<HolidayRequest> requests, string account) => throw new NotImplementedException();
+
+    public static void CheckRequest(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account, DateTime firstDay, DateTime lastDay) => throw new NotImplementedException();
+
+    public static List<string> Warnings(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account, DateTime firstDay, DateTime lastDay, DateTime askedOn) => throw new NotImplementedException();
 }
 
 public record Period(DateTime EarnFrom, DateTime EarnTo, DateTime UseFrom, DateTime UseTo);
