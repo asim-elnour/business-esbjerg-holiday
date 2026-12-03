@@ -31,7 +31,10 @@ public static class TestData
         new() { Name = "weeks1to5_days_per_month", Value = 2.08m, ValidFrom = new DateTime(2020, 1, 1) },
         new() { Name = "week6_hours_per_month", Value = 3.083m, ValidFrom = new DateTime(2020, 1, 1) },
         new() { Name = "full_time_hours", Value = 37m, ValidFrom = new DateTime(2020, 1, 1) },
-        new() { Name = "week6_enabled", Value = 1m, ValidFrom = new DateTime(2020, 1, 1) }
+        new() { Name = "week6_enabled", Value = 1m, ValidFrom = new DateTime(2020, 1, 1) },
+        new() { Name = "notice_main_months", Value = 3m, ValidFrom = new DateTime(2020, 1, 1) },
+        new() { Name = "notice_other_months", Value = 1m, ValidFrom = new DateTime(2020, 1, 1) },
+        new() { Name = "main_holiday_days", Value = 15m, ValidFrom = new DateTime(2020, 1, 1) }
     };
 
     public static User Employee(DateTime firstDay, DateTime? lastDay = null) => new()

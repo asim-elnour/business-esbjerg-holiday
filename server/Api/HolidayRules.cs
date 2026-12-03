@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Api.Data;
 
 namespace Api;
@@ -145,8 +146,10 @@ public static class HolidayRules
         foreach (var day in holidayDays.Where(d => d <= until).Order())
         {
             var cost = DayCost(schedules, daysOff, day);
-            var usable = periods.Where(p => p.UseFrom <= day && day <= p.UseTo).OrderBy(p => p.UseTo).ToList();
-            if (cost == 0 || usable.Count == 0) continue;
+            if (cost == 0) continue;
+
+            // kol yom elo fatra, hatta law ma kasab fiha shi, ashan ma yruh yom bala hsab
+            var usable = UsableOn(account, day);
 
             foreach (var period in usable)
             {
@@ -193,6 +196,91 @@ public static class HolidayRules
         }
 
         return expiries;
+    }
+
+    // kol el ayyam min el awwal lal akher, hatta el weekend
+    public static List<DateTime> Days(DateTime firstDay, DateTime lastDay)
+    {
+        var days = new List<DateTime>();
+        for (var day = firstDay; day <= lastDay; day = day.AddDays(1)) days.Add(day);
+
+        return days;
+    }
+
+    // ijaza bil ayyam el kamle: kol yom bikallef saat yomo min el schedule
+    public static decimal RequestHours(List<Schedule> schedules, List<DateTime> daysOff, DateTime firstDay, DateTime lastDay)
+    {
+        return Days(firstDay, lastDay).Sum(day => DayCost(schedules, daysOff, day));
+    }
+
+    // el talab el mustanna kaman bihjiz saat, bas el marfud ma bihsab
+    public static List<DateTime> HolidayDays(List<HolidayRequest> requests, string account)
+    {
+        return requests
+            .Where(r => r.Kind == "holiday" && r.Account == account && (r.Status == "waiting" || r.Status == "approved"))
+            .SelectMany(r => Days(r.FirstDay!.Value, r.LastDay!.Value))
+            .ToList();
+    }
+
+    public static void CheckRequest(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account, DateTime firstDay, DateTime lastDay)
+    {
+        if (lastDay < firstDay) throw new ValidationException("The last day is before the first day");
+
+        if (RequestHours(schedules, daysOff, firstDay, lastDay) == 0) throw new ValidationException("There are no working days in these dates");
+
+        // nafs el yom ma bintalab marten, hatta min el hsab el tani
+        var booked = HolidayDays(requests, Weeks1To5).Concat(HolidayDays(requests, Week6));
+        if (booked.Any(d => d >= firstDay && d <= lastDay)) throw new ValidationException("Some of these days are already asked for");
+
+        var holidayDays = HolidayDays(requests, account).Union(Days(firstDay, lastDay)).ToList();
+
+        // ferie 1-5 btinzal la -1 usbu bas, wel usbu el sadis ma binzal taht el 0
+        var lowest = account == Weeks1To5 ? -WeeklyHours(ScheduleOn(schedules, lastDay)!) : 0;
+
+        // bnfhas kol yom min hon w jay, ashan el talabat elli baadu kaman
+        foreach (var day in holidayDays.Where(d => d >= firstDay))
+        {
+            if (Balance(user, schedules, settings, daysOff, holidayDays, account, day) < lowest)
+                throw new ValidationException("Not enough hours");
+        }
+
+        // fi 31 August lazem el saldo ykun 0 aw aktar
+        if (account == Weeks1To5)
+        {
+            var august31 = new DateTime(lastDay.Month <= 8 ? lastDay.Year : lastDay.Year + 1, 8, 31);
+            if (Balance(user, schedules, settings, daysOff, holidayDays, account, august31) < 0)
+                throw new ValidationException("The balance can't be below 0 on 31 August");
+        }
+    }
+
+    // tahzirat lal muhasib bas, hu biqarrer
+    public static List<string> Warnings(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account, DateTime firstDay, DateTime lastDay, DateTime askedOn)
+    {
+        var warnings = new List<string>();
+
+        // ijazat el seif (May la September) bidha 3 shuhur, el baqi shahr
+        var summer = account == Weeks1To5 && firstDay.Month >= 5 && firstDay.Month <= 9;
+        var noticeMonths = SettingOn(settings, summer ? "notice_main_months" : "notice_other_months", firstDay);
+        if (firstDay < askedOn.AddMonths((int)noticeMonths)) warnings.Add("Short notice");
+
+        // el usbu el sadis bas bihtaj notice
+        if (account != Weeks1To5) return warnings;
+
+        // el ayyam el baqya ahsan tkun 5 ayyam wara baad
+        var workingDays = Days(firstDay, lastDay).Count(d => DayCost(schedules, daysOff, d) > 0);
+        if (workingDays < 5) warnings.Add("Less than 5 days in a row");
+
+        // lazem yidall saat la 3 asabi fil seif: el saldo fi akhir el seif, w nirja el ayyam elli mahjuza fil seif
+        var summerStart = new DateTime(firstDay.Month <= 9 ? firstDay.Year : firstDay.Year + 1, 5, 1);
+        var summerEnd = new DateTime(summerStart.Year, 9, 30);
+        // Union: iza el talab mahfuz aslan, ma bnhsib ayyamo marten
+        var holidayDays = HolidayDays(requests, account).Union(Days(firstDay, lastDay)).ToList();
+        var bookedInSummer = holidayDays.Where(d => d >= summerStart && d <= summerEnd).Sum(d => DayCost(schedules, daysOff, d));
+        var forSummer = Balance(user, schedules, settings, daysOff, holidayDays, account, summerEnd) + bookedInSummer;
+        var needed = SettingOn(settings, "main_holiday_days", summerStart) / 5 * WeeklyHours(ScheduleOn(schedules, lastDay)!);
+        if (forSummer < needed) warnings.Add("Too few hours left for the summer holiday");
+
+        return warnings;
     }
 }
 
