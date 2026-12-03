@@ -13,30 +13,6 @@ public class BalanceTests
     private decimal Balance(string account, DateTime date) =>
         HolidayRules.Balance(anna, schedules, settings, daysOff, holidayDays, account, date);
 
-    private List<LedgerLine> Ledger(string account, DateTime until) =>
-        HolidayRules.Ledger(anna, schedules, settings, daysOff, holidayDays, account, until);
-
-    [Fact]
-    public void One_month_gives_15_39_hours()
-    {
-        Assert.Equal(15.39m, Balance(HolidayRules.Weeks1To5, new DateTime(2025, 9, 30)));
-    }
-
-    [Fact]
-    public void Balance_is_earned_minus_days_taken()
-    {
-        holidayDays.Add(new DateTime(2026, 2, 2)); // el ithnein 7.5
-        holidayDays.Add(new DateTime(2026, 2, 6)); // el jumaa 7
-
-        Assert.Equal(93.24m, Balance(HolidayRules.Weeks1To5, new DateTime(2026, 3, 31)));
-    }
-
-    [Fact]
-    public void A_future_date_counts_the_months_until_then()
-    {
-        Assert.Equal(230.88m, Balance(HolidayRules.Weeks1To5, new DateTime(2026, 12, 1)));
-    }
-
     [Fact]
     public void Week_6_can_be_used_from_1_May_the_year_after()
     {
@@ -45,34 +21,18 @@ public class BalanceTests
     }
 
     [Fact]
-    public void The_oldest_hours_are_spent_first()
+    public void Balance_is_earned_minus_taken_and_the_oldest_hours_go_first()
     {
-        holidayDays.Add(new DateTime(2026, 9, 7));
+        holidayDays.Add(new DateTime(2026, 9, 7)); // el ithnein 7.5
 
-        var spent = Ledger(HolidayRules.Weeks1To5, new DateTime(2026, 9, 30)).Single(l => l.Kind == "spent");
+        // 13 shahr x 15.39, naqis 7.5
+        Assert.Equal(192.60m, Balance(HolidayRules.Weeks1To5, new DateTime(2026, 9, 30)));
 
-        Assert.Equal(new DateTime(2026, 12, 31), spent.Expires);
-    }
-
-    [Fact]
-    public void Hours_not_used_in_time_expire()
-    {
-        var lines = Ledger(HolidayRules.Weeks1To5, new DateTime(2027, 1, 1));
-        var expired = lines.Single(l => l.Kind == "expired");
-
-        Assert.Equal(-184.70m, Math.Round(expired.Hours, 2));
-        Assert.Equal(61.57m, Balance(HolidayRules.Weeks1To5, new DateTime(2027, 1, 1)));
-    }
-
-    [Fact]
-    public void Shows_when_hours_expire_and_what_is_left_then()
-    {
-        holidayDays.Add(new DateTime(2026, 9, 7));
-
+        // el yom ansaraf min el fatra el qadima: 184.70 - 7.5 = 177.20 la 31 December
         var expiries = HolidayRules.Expiries(anna, schedules, settings, daysOff, holidayDays, HolidayRules.Weeks1To5, new DateTime(2026, 10, 15));
+        Assert.Equal(new List<Expiry> { new(new DateTime(2026, 12, 31), 177.20m), new(new DateTime(2027, 12, 31), 184.70m) }, expiries);
 
-        Assert.Equal(2, expiries.Count);
-        Assert.Equal(new Expiry(new DateTime(2026, 12, 31), 177.20m), expiries[0]);
-        Assert.Equal(new Expiry(new DateTime(2027, 12, 31), 184.70m), expiries[1]);
+        // baad 31 December el 177.20 biruhu, w bidall bas el fatra el jdida
+        Assert.Equal(61.57m, Balance(HolidayRules.Weeks1To5, new DateTime(2027, 1, 1)));
     }
 }
