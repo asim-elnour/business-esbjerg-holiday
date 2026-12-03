@@ -117,63 +117,75 @@ public static class HolidayRules
         return usable;
     }
 
-    // ma bnkhazzen el lines, bnhsibhom kol marra min el schedules wel ayyam
+    // ma bnkhazzen el lines, bnhsibhom kol marra min el schedules wel talabat
     public static List<LedgerLine> Ledger(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account, DateTime until)
     {
         var holidayDays = HolidayDays(requests, account);
-
-        var periods = new List<Period>();
-        for (var year = user.FirstDay.Year - 1; year <= until.Year; year++)
-        {
-            var period = PeriodFor(account, year);
-            if (period.EarnTo >= user.FirstDay && period.EarnFrom <= until) periods.Add(period);
-        }
-
+        var transfers = requests.Where(r => r.Kind == "transfer" && r.Account == account && r.Status == "approved").ToList();
         var lines = new List<LedgerLine>();
 
-        // earned: kol shahr binzal fi akhir el shahr
-        foreach (var period in periods)
+        // bnimshi ala el calendar yom yom, w kol yom bnaamal elli bisir fih bil tartib
+        for (var day = user.FirstDay; day <= until; day = day.AddDays(1))
         {
-            for (var month = period.EarnFrom; month < period.EarnTo; month = month.AddMonths(1))
+            // converted: schedule jdid, adad el ayyam byidall nafso w el saat btitghayyar
+            var before = ScheduleOn(schedules, day.AddDays(-1));
+            var now = ScheduleOn(schedules, day);
+            if (before != null && now != null && before != now)
             {
-                var endOfMonth = month.AddMonths(1).AddDays(-1);
-                if (endOfMonth > until) break;
+                foreach (var expires in lines.Where(l => l.Expires >= day).Select(l => l.Expires).Distinct().ToList())
+                {
+                    var left = lines.Where(l => l.Expires == expires).Sum(l => l.Hours);
+                    if (left != 0) lines.Add(new LedgerLine(day, "converted", left * DayLength(now) / DayLength(before) - left, expires));
+                }
+            }
 
-                var hours = EarnedInMonth(user, schedules, settings, account, month.Year, month.Month);
-                if (hours > 0) lines.Add(new LedgerLine(endOfMonth, "earned", hours, period.UseTo));
+            // earned: akhir kol shahr, w sanat ferie 1-5 btibda fi September
+            if (day.AddDays(1).Day == 1)
+            {
+                var hours = EarnedInMonth(user, schedules, settings, account, day.Year, day.Month);
+                var earningYear = account == Weeks1To5 && day.Month < 9 ? day.Year - 1 : day.Year;
+                if (hours > 0) lines.Add(new LedgerLine(day, "earned", hours, PeriodFor(account, earningYear).UseTo));
+            }
+
+            // spent: el saat el aqdam awwal, w iza khilsu kollhom bisir dain bil fatra el jdida
+            var cost = holidayDays.Contains(day) ? DayCost(schedules, daysOff, day) : 0;
+            if (cost > 0)
+            {
+                // kol yom elo fatra, hatta law ma kasab fiha shi, ashan ma yruh yom bala hsab
+                var usable = UsableOn(account, day);
+                foreach (var period in usable)
+                {
+                    var left = lines.Where(l => l.Expires == period.UseTo).Sum(l => l.Hours);
+                    var take = Math.Min(cost, Math.Max(left, 0));
+                    if (take == 0) continue;
+
+                    lines.Add(new LedgerLine(day, "spent", -take, period.UseTo));
+                    cost -= take;
+                }
+
+                if (cost > 0) lines.Add(new LedgerLine(day, "spent", -cost, usable.Last().UseTo));
+            }
+
+            // akhir el fatra: el manqul byruh lal fatra el jaya, w el baqi biruh
+            foreach (var period in UsableOn(account, day).Where(p => p.UseTo == day))
+            {
+                var next = PeriodFor(account, period.EarnFrom.Year + 1);
+                foreach (var transfer in transfers.Where(t => TransferFrom(t.AskedAt.Date) == period))
+                {
+                    var left = lines.Where(l => l.Expires == period.UseTo).Sum(l => l.Hours);
+                    var moved = Math.Min(transfer.Hours ?? 0, Math.Max(left, 0));
+                    if (moved == 0) continue;
+
+                    lines.Add(new LedgerLine(day, "transferred", -moved, period.UseTo));
+                    lines.Add(new LedgerLine(day, "transferred", moved, next.UseTo));
+                }
+
+                var rest = lines.Where(l => l.Expires == period.UseTo).Sum(l => l.Hours);
+                if (rest > 0) lines.Add(new LedgerLine(day, "expired", -rest, period.UseTo));
             }
         }
 
-        // spent: el saat el aqdam awwal, w iza khilsu kollhom bisir dain bil fatra el jdida
-        foreach (var day in holidayDays.Where(d => d <= until).Order())
-        {
-            var cost = DayCost(schedules, daysOff, day);
-            if (cost == 0) continue;
-
-            // kol yom elo fatra, hatta law ma kasab fiha shi, ashan ma yruh yom bala hsab
-            var usable = UsableOn(account, day);
-
-            foreach (var period in usable)
-            {
-                var left = lines.Where(l => l.Expires == period.UseTo && l.Date <= day).Sum(l => l.Hours);
-                var take = Math.Min(cost, Math.Max(left, 0));
-                if (take == 0) continue;
-
-                lines.Add(new LedgerLine(day, "spent", -take, period.UseTo));
-                cost -= take;
-            }
-
-            if (cost > 0) lines.Add(new LedgerLine(day, "spent", -cost, usable.Last().UseTo));
-        }
-
-        // expired: elli ma ansaraf la akhir el fatra biruh
-        foreach (var period in periods.Where(p => p.UseTo <= until))
-        {
-            var left = lines.Where(l => l.Expires == period.UseTo).Sum(l => l.Hours);
-            if (left > 0) lines.Add(new LedgerLine(period.UseTo, "expired", -left, period.UseTo));
-        }
-
-        return lines.OrderBy(l => l.Date).ToList();
+        return lines;
     }
 
     // el saldo: bas el saat elli mumkin tisrifha fi hadha el yom
@@ -293,9 +305,39 @@ public static class HolidayRules
         return requests.Append(newRequest).ToList();
     }
 
-    public static void CheckCancel(HolidayRequest holiday, DateTime today) => throw new NotImplementedException();
+    // el ijaza elli bdat ma btitqata, fa bas el maqbula elli lissa ma bdat
+    public static void CheckCancel(HolidayRequest holiday, DateTime today)
+    {
+        if (holiday.Kind != "holiday" || holiday.Status != "approved") throw new ValidationException("Only approved holiday can be cancelled");
 
-    public static void CheckTransfer(List<Schedule> schedules, List<Setting> settings, List<HolidayRequest> requests, decimal hours, DateTime today) => throw new NotImplementedException();
+        if (holiday.FirstDay <= today) throw new ValidationException("This holiday has already started");
+    }
+
+    // naql usbu wahad bas min ferie 1-5, w el system owner byiftaho aw bisakkro
+    public static void CheckTransfer(List<Schedule> schedules, List<Setting> settings, List<HolidayRequest> requests, decimal hours, DateTime today)
+    {
+        if (SettingOn(settings, "transfer_enabled", today) == 0) throw new ValidationException("Transfer is not allowed");
+
+        if (hours <= 0 || hours > WeeklyHours(ScheduleOn(schedules, today)!)) throw new ValidationException("You can transfer at most 1 week");
+
+        // naql wahad bas min kol fatra, ashan ma yisir aktar min usbu
+        var from = TransferFrom(today);
+        if (requests.Any(r => r.Kind == "transfer" && (r.Status == "waiting" || r.Status == "approved") && TransferFrom(r.AskedAt.Date) == from))
+            throw new ValidationException("You already asked to transfer from this period");
+    }
+
+    // el naql byiji min el fatra elli btikhlas awwal
+    public static Period TransferFrom(DateTime askedOn)
+    {
+        return UsableOn(Weeks1To5, askedOn).First();
+    }
+
+    // tul el yom = saat el usbu / ayyam el shughl (37 / 5 = 7.4)
+    public static decimal DayLength(Schedule schedule)
+    {
+        var workDays = new[] { DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
+        return WeeklyHours(schedule) / workDays.Count(day => HoursOn(schedule, day) > 0);
+    }
 }
 
 public record Period(DateTime EarnFrom, DateTime EarnTo, DateTime UseFrom, DateTime UseTo);
