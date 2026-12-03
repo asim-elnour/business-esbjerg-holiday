@@ -11,7 +11,7 @@ using System;
 #pragma warning disable 1573, 1591
 #nullable enable
 
-namespace Api.Data
+namespace Infrastructure
 {
 	[Table("days_off", Schema = "public")]
 	public class DaysOff

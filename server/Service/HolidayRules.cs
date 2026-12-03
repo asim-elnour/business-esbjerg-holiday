@@ -1,7 +1,7 @@
 using System.ComponentModel.DataAnnotations;
-using Api.Data;
+using Infrastructure;
 
-namespace Api;
+namespace Service;
 
 public static class HolidayRules
 {

@@ -1,6 +1,6 @@
-using Api.Data;
+using Infrastructure;
 
-namespace Api.Tests;
+namespace Service.UnitTests;
 
 public class BalanceTests
 {

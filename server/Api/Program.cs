@@ -1,5 +1,5 @@
 using Api;
-using Api.Data;
+using Infrastructure;
 using LinqToDB;
 
 var builder = WebApplication.CreateBuilder(args);

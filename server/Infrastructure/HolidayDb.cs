@@ -16,7 +16,7 @@ using System.Threading.Tasks;
 #pragma warning disable 1573, 1591
 #nullable enable
 
-namespace Api.Data
+namespace Infrastructure
 {
 	public partial class HolidayDb : DataConnection
 	{
