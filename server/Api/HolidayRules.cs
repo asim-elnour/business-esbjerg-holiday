@@ -93,4 +93,20 @@ public static class HolidayRules
 
         return earned;
     }
+
+    public static Period PeriodFor(string account, int year) => throw new NotImplementedException();
+
+    public static List<Period> UsableOn(string account, DateTime day) => throw new NotImplementedException();
+
+    public static List<LedgerLine> Ledger(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime until) => throw new NotImplementedException();
+
+    public static decimal Balance(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime date) => throw new NotImplementedException();
+
+    public static List<Expiry> Expiries(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<DateTime> holidayDays, string account, DateTime today) => throw new NotImplementedException();
 }
+
+public record Period(DateTime EarnFrom, DateTime EarnTo, DateTime UseFrom, DateTime UseTo);
+
+public record LedgerLine(DateTime Date, string Kind, decimal Hours, DateTime Expires);
+
+public record Expiry(DateTime Date, decimal HoursLeft);
