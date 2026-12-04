@@ -12,7 +12,7 @@ using System.Collections.Generic;
 #pragma warning disable 1573, 1591
 #nullable enable
 
-namespace Api.Data
+namespace Infrastructure
 {
 	[Table("holiday_requests", Schema = "public")]
 	public class HolidayRequest
@@ -45,7 +45,7 @@ namespace Api.Data
 		/// <summary>
 		/// holiday_requests_user_id_fkey
 		/// </summary>
-		[Association(CanBeNull = false, ThisKey = nameof(UserId), OtherKey = nameof(Data.User.Id))]
+		[Association(CanBeNull = false, ThisKey = nameof(UserId), OtherKey = nameof(Infrastructure.User.Id))]
 		public User User { get; set; } = null!;
 		#endregion
 	}

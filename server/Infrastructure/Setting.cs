@@ -11,7 +11,7 @@ using System;
 #pragma warning disable 1573, 1591
 #nullable enable
 
-namespace Api.Data
+namespace Infrastructure
 {
 	[Table("settings", Schema = "public")]
 	public class Setting

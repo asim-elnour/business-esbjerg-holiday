@@ -1,12 +1,18 @@
 using System.ComponentModel.DataAnnotations;
-using Api.Data;
+using Infrastructure;
 
-namespace Api;
+namespace Service;
 
 public static class HolidayRules
 {
     public const string Weeks1To5 = "weeks1to5";
     public const string Week6 = "week6";
+
+    // nafs el kalimat elli bil database, maktuba hon marra wahde bas
+    public const string Holiday = "holiday";
+    public const string Transfer = "transfer";
+    public const string Waiting = "waiting";
+    public const string Approved = "approved";
 
     public static decimal HoursOn(Schedule schedule, DayOfWeek day)
     {
@@ -46,7 +52,8 @@ public static class HolidayRules
     {
         var setting = settings.Where(s => s.Name == name && s.ValidFrom <= day).MaxBy(s => s.ValidFrom);
 
-        return setting?.Value ?? throw new InvalidOperationException($"No setting {name} on {day:yyyy-MM-dd}");
+        // setting naqsa ghalat bil system mish min el user, fa 500 w btinsajjal bil log
+        return setting?.Value ?? throw new Exception($"No setting {name} on {day:yyyy-MM-dd}");
     }
 
     public static decimal DayCost(List<Schedule> schedules, List<DateTime> daysOff, DateTime day)
@@ -66,12 +73,15 @@ public static class HolidayRules
         var daysInMonth = DateTime.DaysInMonth(year, month);
         var lastOfMonth = firstOfMonth.AddDays(daysInMonth - 1);
 
-        if (account == Week6 && SettingOn(settings, "week6_enabled", firstOfMonth) == 0) return 0;
+        // el sana btikmal bil qeyam elli bdat fiha, w ay taghyir byibda min el sana el jaya
+        var yearStart = PeriodFor(account, EarningYear(account, firstOfMonth)).EarnFrom;
+
+        if (account == Week6 && SettingOn(settings, "week6_enabled", yearStart) == 0) return 0;
 
         // qaddeish min el usbu btiksab kol shahr: 2.08 / 5 aw 3.083 / 37
         var weeksPerMonth = account == Weeks1To5
-            ? SettingOn(settings, "weeks1to5_days_per_month", firstOfMonth) / 5
-            : SettingOn(settings, "week6_hours_per_month", firstOfMonth) / SettingOn(settings, "full_time_hours", firstOfMonth);
+            ? SettingOn(settings, "weeks1to5_days_per_month", yearStart) / 5
+            : SettingOn(settings, "week6_hours_per_month", yearStart) / SettingOn(settings, "full_time_hours", yearStart);
 
         // bas el ayyam elli kan fiha bishtghel
         var from = user.FirstDay > firstOfMonth ? user.FirstDay : firstOfMonth;
@@ -105,6 +115,12 @@ public static class HolidayRules
         return new Period(new DateTime(year, 1, 1), new DateTime(year, 12, 31), new DateTime(year + 1, 5, 1), new DateTime(year + 2, 4, 30));
     }
 
+    // sanat ferie 1-5 btibda fi September, w sanat el usbu el sadis fi January
+    public static int EarningYear(string account, DateTime day)
+    {
+        return account == Weeks1To5 && day.Month < 9 ? day.Year - 1 : day.Year;
+    }
+
     public static List<Period> UsableOn(string account, DateTime day)
     {
         var usable = new List<Period>();
@@ -121,7 +137,7 @@ public static class HolidayRules
     public static List<LedgerLine> Ledger(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account, DateTime until)
     {
         var holidayDays = HolidayDays(requests, account);
-        var transfers = requests.Where(r => r.Kind == "transfer" && r.Account == account && r.Status == "approved").ToList();
+        var transfers = requests.Where(r => r.Kind == Transfer && r.Account == account && r.Status == Approved).ToList();
         var lines = new List<LedgerLine>();
 
         // bnimshi ala el calendar yom yom, w kol yom bnaamal elli bisir fih bil tartib
@@ -139,12 +155,11 @@ public static class HolidayRules
                 }
             }
 
-            // earned: akhir kol shahr, w sanat ferie 1-5 btibda fi September
+            // earned: akhir kol shahr, la fatrat santo
             if (day.AddDays(1).Day == 1)
             {
                 var hours = EarnedInMonth(user, schedules, settings, account, day.Year, day.Month);
-                var earningYear = account == Weeks1To5 && day.Month < 9 ? day.Year - 1 : day.Year;
-                if (hours > 0) lines.Add(new LedgerLine(day, "earned", hours, PeriodFor(account, earningYear).UseTo));
+                if (hours > 0) lines.Add(new LedgerLine(day, "earned", hours, PeriodFor(account, EarningYear(account, day)).UseTo));
             }
 
             // spent: el saat el aqdam awwal, w iza khilsu kollhom bisir dain bil fatra el jdida
@@ -232,7 +247,7 @@ public static class HolidayRules
     {
         // Distinct: iza el talab mahfuz aslan w zidnah marra tanya, ma bnhsib ayyamo marten
         return requests
-            .Where(r => r.Kind == "holiday" && r.Account == account && (r.Status == "waiting" || r.Status == "approved"))
+            .Where(r => r.Kind == Holiday && r.Account == account && (r.Status == Waiting || r.Status == Approved))
             .SelectMany(r => Days(r.FirstDay!.Value, r.LastDay!.Value))
             .Distinct()
             .ToList();
@@ -244,9 +259,10 @@ public static class HolidayRules
 
         if (RequestHours(schedules, daysOff, firstDay, lastDay) == 0) throw new ValidationException("There are no working days in these dates");
 
+        // el ghalat bil talab nafso 400, w elli byitdarab maa el mahfuz 409
         // nafs el yom ma bintalab marten, hatta min el hsab el tani
         var booked = HolidayDays(requests, Weeks1To5).Concat(HolidayDays(requests, Week6));
-        if (booked.Any(d => d >= firstDay && d <= lastDay)) throw new ValidationException("Some of these days are already asked for");
+        if (booked.Any(d => d >= firstDay && d <= lastDay)) throw new InvalidOperationException("Some of these days are already asked for");
 
         var withNew = WithNew(requests, account, firstDay, lastDay);
 
@@ -257,7 +273,7 @@ public static class HolidayRules
         foreach (var day in HolidayDays(withNew, account).Where(d => d >= firstDay))
         {
             if (Balance(user, schedules, settings, daysOff, withNew, account, day) < lowest)
-                throw new ValidationException("Not enough hours");
+                throw new InvalidOperationException("Not enough hours");
         }
 
         // fi 31 August lazem el saldo ykun 0 aw aktar
@@ -265,7 +281,7 @@ public static class HolidayRules
         {
             var august31 = new DateTime(lastDay.Month <= 8 ? lastDay.Year : lastDay.Year + 1, 8, 31);
             if (Balance(user, schedules, settings, daysOff, withNew, account, august31) < 0)
-                throw new ValidationException("The balance can't be below 0 on 31 August");
+                throw new InvalidOperationException("The balance can't be below 0 on 31 August");
         }
     }
 
@@ -274,13 +290,13 @@ public static class HolidayRules
     {
         var warnings = new List<string>();
 
+        // el usbu el sadis el mowazzaf biqarrer imta yakhdo, fa ma elo tahzirat
+        if (account != Weeks1To5) return warnings;
+
         // ijazat el seif (May la September) bidha 3 shuhur, el baqi shahr
-        var summer = account == Weeks1To5 && firstDay.Month >= 5 && firstDay.Month <= 9;
+        var summer = firstDay.Month >= 5 && firstDay.Month <= 9;
         var noticeMonths = SettingOn(settings, summer ? "notice_main_months" : "notice_other_months", firstDay);
         if (firstDay < askedOn.AddMonths((int)noticeMonths)) warnings.Add("Short notice");
-
-        // el usbu el sadis bas bihtaj notice
-        if (account != Weeks1To5) return warnings;
 
         // el ayyam el baqya ahsan tkun 5 ayyam wara baad
         var workingDays = Days(firstDay, lastDay).Count(d => DayCost(schedules, daysOff, d) > 0);
@@ -301,29 +317,29 @@ public static class HolidayRules
     // el talab el jdid ka innu mahfuz, ashan nshuf el saldo baado
     private static List<HolidayRequest> WithNew(List<HolidayRequest> requests, string account, DateTime firstDay, DateTime lastDay)
     {
-        var newRequest = new HolidayRequest { Kind = "holiday", Account = account, FirstDay = firstDay, LastDay = lastDay, Status = "waiting" };
+        var newRequest = new HolidayRequest { Kind = Holiday, Account = account, FirstDay = firstDay, LastDay = lastDay, Status = Waiting };
         return requests.Append(newRequest).ToList();
     }
 
     // el ijaza elli bdat ma btitqata, fa bas el maqbula elli lissa ma bdat
     public static void CheckCancel(HolidayRequest holiday, DateTime today)
     {
-        if (holiday.Kind != "holiday" || holiday.Status != "approved") throw new ValidationException("Only approved holiday can be cancelled");
+        if (holiday.Kind != Holiday || holiday.Status != Approved) throw new InvalidOperationException("Only approved holiday can be cancelled");
 
-        if (holiday.FirstDay <= today) throw new ValidationException("This holiday has already started");
+        if (holiday.FirstDay <= today) throw new InvalidOperationException("This holiday has already started");
     }
 
     // naql usbu wahad bas min ferie 1-5, w el system owner byiftaho aw bisakkro
     public static void CheckTransfer(List<Schedule> schedules, List<Setting> settings, List<HolidayRequest> requests, decimal hours, DateTime today)
     {
-        if (SettingOn(settings, "transfer_enabled", today) == 0) throw new ValidationException("Transfer is not allowed");
+        if (SettingOn(settings, "transfer_enabled", today) == 0) throw new InvalidOperationException("Transfer is not allowed");
 
         if (hours <= 0 || hours > WeeklyHours(ScheduleOn(schedules, today)!)) throw new ValidationException("You can transfer at most 1 week");
 
         // naql wahad bas min kol fatra, ashan ma yisir aktar min usbu
         var from = TransferFrom(today);
-        if (requests.Any(r => r.Kind == "transfer" && (r.Status == "waiting" || r.Status == "approved") && TransferFrom(r.AskedAt.Date) == from))
-            throw new ValidationException("You already asked to transfer from this period");
+        if (requests.Any(r => r.Kind == Transfer && (r.Status == Waiting || r.Status == Approved) && TransferFrom(r.AskedAt.Date) == from))
+            throw new InvalidOperationException("You already asked to transfer from this period");
     }
 
     // el naql byiji min el fatra elli btikhlas awwal
