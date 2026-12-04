@@ -8,10 +8,11 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        // ghalat bil talab 400, mish mawjud 404, byitdarab maa el mahfuz 409, ghair heik 500
+        // ghalat bil talab 400, login ghalat 401, mish mawjud 404, byitdarab maa el mahfuz 409, ghair heik 500
         var status = exception switch
         {
             ValidationException => StatusCodes.Status400BadRequest,
+            UnauthorizedAccessException => StatusCodes.Status401Unauthorized,
             KeyNotFoundException => StatusCodes.Status404NotFound,
             InvalidOperationException => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status500InternalServerError
