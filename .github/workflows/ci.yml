@@ -19,6 +19,10 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      # el integration tests bidhom el test-db min compose.yaml
+      - name: Start the test database
+        run: docker compose up -d --wait test-db
+
       - name: Build and test
         run: dotnet test server/Holiday.slnx
 

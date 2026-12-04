@@ -11,3 +11,20 @@ services:
     volumes:
       # schema.sql bishtghel lahalo awwal marra el database btibda
       - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  # database tanya lal integration tests bas, ashan el tests ma tmsah datatna
+  test-db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: holiday
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    # CI bistanna hon lamma el database tsir jahze
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U postgres -d holiday
+      interval: 2s
+      retries: 30
