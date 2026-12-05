@@ -63,3 +63,41 @@ create table settings
     valid_from date not null,
     unique (name, valid_from)
 );
+
+-- qeyam Business Esbjerg min el awwal, w el system owner bizid qeyam jdida baadein
+insert into settings (name, value, valid_from)
+values ('weeks1to5_days_per_month', 2.08, '2000-01-01'),
+       ('week6_hours_per_month', 3.083, '2000-01-01'),
+       ('full_time_hours', 37, '2000-01-01'),
+       ('week6_enabled', 1, '2000-01-01'),
+       ('notice_main_months', 3, '2000-01-01'),
+       ('notice_other_months', 1, '2000-01-01'),
+       ('main_holiday_days', 15, '2000-01-01'),
+       ('transfer_enabled', 0, '2000-01-01');
+
+-- el ijazat el rasmiya bil Danmark, w 24 w 31 December min el sharike
+insert into days_off (day, name)
+values ('2026-01-01', 'Nytårsdag'),
+       ('2026-04-02', 'Skærtorsdag'),
+       ('2026-04-03', 'Langfredag'),
+       ('2026-04-05', 'Påskedag'),
+       ('2026-04-06', '2. påskedag'),
+       ('2026-05-14', 'Kristi himmelfartsdag'),
+       ('2026-05-24', 'Pinsedag'),
+       ('2026-05-25', '2. pinsedag'),
+       ('2026-12-24', 'Juleaftensdag'),
+       ('2026-12-25', 'Juledag'),
+       ('2026-12-26', '2. juledag'),
+       ('2026-12-31', 'Nytårsaftensdag'),
+       ('2027-01-01', 'Nytårsdag'),
+       ('2027-03-25', 'Skærtorsdag'),
+       ('2027-03-26', 'Langfredag'),
+       ('2027-03-28', 'Påskedag'),
+       ('2027-03-29', '2. påskedag'),
+       ('2027-05-06', 'Kristi himmelfartsdag'),
+       ('2027-05-16', 'Pinsedag'),
+       ('2027-05-17', '2. pinsedag'),
+       ('2027-12-24', 'Juleaftensdag'),
+       ('2027-12-25', 'Juledag'),
+       ('2027-12-26', '2. juledag'),
+       ('2027-12-31', 'Nytårsaftensdag');
