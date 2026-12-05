@@ -20,6 +20,11 @@ var jwtSecret = builder.Configuration["JwtSecret"] ?? throw new InvalidOperation
 builder.Services.AddScoped<IPasswordHasher, Argon2PasswordHasher>();
 builder.Services.AddScoped<ITokenService>(_ => new JwtTokenService(jwtSecret));
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<SettingsService>();
+
+// saa wahde lal app kollo, w el tests bihuttu saa mawqufa makanha
+builder.Services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
 
 // kol talab bijib el token bil header, w hon bnfhas min wen ija w innu lissa sahih
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
