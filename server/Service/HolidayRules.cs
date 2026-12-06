@@ -10,9 +10,12 @@ public static class HolidayRules
 
     // nafs el kalimat elli bil database, maktuba hon marra wahde bas
     public const string Holiday = "holiday";
+    public const string Cancel = "cancel";
     public const string Transfer = "transfer";
     public const string Waiting = "waiting";
     public const string Approved = "approved";
+    public const string Declined = "declined";
+    public const string Cancelled = "cancelled";
 
     public static decimal HoursOn(Schedule schedule, DayOfWeek day)
     {
@@ -225,6 +228,18 @@ public static class HolidayRules
         }
 
         return expiries;
+    }
+
+    // lamma el mowazzaf yitlaa: kol saa ma khilsat qabl akhir yom, hatta saat el usbu el sadis elli lissa ma sarat tinsaraf
+    public static decimal Owed(User user, List<Schedule> schedules, List<Setting> settings, List<DateTime> daysOff, List<HolidayRequest> requests, string account)
+    {
+        var lastDay = user.LastDay!.Value;
+
+        // el shahr byinkasab bi akhir yom fih, fa el ledger la akhir shahr el mowazzaf
+        var monthEnd = new DateTime(lastDay.Year, lastDay.Month, DateTime.DaysInMonth(lastDay.Year, lastDay.Month));
+        var lines = Ledger(user, schedules, settings, daysOff, requests, account, monthEnd);
+
+        return Math.Round(lines.Where(l => l.Expires >= lastDay && l.Kind != "expired").Sum(l => l.Hours), 2);
     }
 
     // kol el ayyam min el awwal lal akher, hatta el weekend
