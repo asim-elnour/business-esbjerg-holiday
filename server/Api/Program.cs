@@ -22,6 +22,7 @@ builder.Services.AddScoped<ITokenService>(_ => new JwtTokenService(jwtSecret));
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<SettingsService>();
+builder.Services.AddScoped<HolidayService>();
 
 // saa wahde lal app kollo, w el tests bihuttu saa mawqufa makanha
 builder.Services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
@@ -53,6 +54,7 @@ builder.Services.AddControllers();
 builder.Services.AddOpenApiDocument(settings =>
 {
     settings.Title = "Holiday API";
+    settings.SchemaSettings.SchemaProcessors.Add(new RequireNotNullableSchemaProcessor());
 
     // zirr Authorize bi swagger, ashan nhutt el token w njarreb el endpoints
     settings.AddSecurity("Bearer", [], new OpenApiSecurityScheme
