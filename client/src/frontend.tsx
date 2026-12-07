@@ -1,20 +1,26 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import { AuthProvider } from "./auth/AuthProvider";
+import { Layout } from "./Layout";
 import { MyHolidayPage } from "./pages/MyHolidayPage";
 import "./index.css";
 
+// el Layout fih el login wel menu, w el safha btitrsam makan el <Outlet />
 const router = createBrowserRouter([
   {
     path: "/",
-    element: <MyHolidayPage />,
+    element: <Layout />,
+    children: [{ index: true, element: <MyHolidayPage /> }],
   },
 ]);
 
 const elem = document.getElementById("root")!;
 const app = (
   <StrictMode>
-    <RouterProvider router={router} />
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
   </StrictMode>
 );
 

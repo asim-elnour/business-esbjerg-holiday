@@ -50,6 +50,16 @@ builder.Services.AddAuthorization(options =>
     options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
 });
 
+// el client ala address tani, fa el API bitsammi el addresses el masmuha; bil settings ashan online btitghayyar
+var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowFrontend", policy =>
+    {
+        policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
+    });
+});
+
 builder.Services.AddControllers();
 builder.Services.AddOpenApiDocument(settings =>
 {
@@ -81,6 +91,9 @@ app.UseExceptionHandler();
 // swagger shaghal online kaman, ashan el assessors yjarrbu el API
 app.UseOpenApi();
 app.UseSwaggerUi();
+
+// el browser bisaal awwal (OPTIONS) bala token, fa el CORS qabl fahs el login
+app.UseCors("AllowFrontend");
 
 // baad swagger, ashan safhat swagger nafsha ma tutlub login
 app.UseAuthentication();

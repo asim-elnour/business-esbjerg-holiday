@@ -231,18 +231,23 @@ public class HolidayRulesTests
     }
 
     [Fact]
-    public void CheckTransfer_WhenOffOrMoreThanOneWeek_Throws()
+    public void CheckTransfer_WhenNotAllowed_Throws()
     {
         // Arrange: el naql kan maskur bil 2025, w el system owner fatahu min 1 January 2026
         settings.Add(new Setting { Name = "transfer_enabled", Value = 1m, ValidFrom = new DateTime(2026, 1, 1) });
 
-        // Act: usbu wahad bas
+        // wahad byibda shughl bi January 2027, fa ma elo schedule lissa
+        var startsLater = new List<Schedule> { TestData.FullTime(new DateTime(2027, 1, 4)) };
+
+        // Act: usbu wahad bas, w bas baad ma tibda shughl
         var off = Assert.Throws<InvalidOperationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2025, 10, 15)));
         HolidayRules.CheckTransfer(schedules, settings, requests, 37m, new DateTime(2026, 10, 15));
         var tooMuch = Assert.Throws<ValidationException>(() => HolidayRules.CheckTransfer(schedules, settings, requests, 37.5m, new DateTime(2026, 10, 15)));
+        var notStarted = Assert.Throws<InvalidOperationException>(() => HolidayRules.CheckTransfer(startsLater, settings, requests, 37m, new DateTime(2026, 10, 15)));
 
         // Assert
         Assert.Equal("Transfer is not allowed", off.Message);
         Assert.Equal("You can transfer at most 1 week", tooMuch.Message);
+        Assert.Equal("You haven't started yet", notStarted.Message);
     }
 }
