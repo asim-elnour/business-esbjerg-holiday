@@ -1,15 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, getErrorMessage, isExpired } from "../api.ts";
+import { accounts, api, day, getErrorMessage, isExpired } from "../api.ts";
 import type { BalanceResponse, RequestResponse } from "../api/Api";
 import { useAuth } from "../auth/AuthProvider";
-
-// el hsabat bnafs el kalimat elli bil API, w esmhom lal nas
-const accounts: Record<string, string> = { weeks1to5: "Weeks 1-5", week6: "Week 6" };
-
-// el tarikh bas bala el saa: "2026-12-07T00:00:00" btsir "2026-12-07"
-function day(value: string | null | undefined) {
-  return value?.slice(0, 10) ?? "";
-}
 
 export function MyHolidayPage() {
   const { expire } = useAuth();
