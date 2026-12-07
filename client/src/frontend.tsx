@@ -5,6 +5,9 @@ import { AuthProvider } from "./auth/AuthProvider";
 import { Layout } from "./Layout";
 import { CalendarPage } from "./pages/CalendarPage";
 import { MyHolidayPage } from "./pages/MyHolidayPage";
+import { RequestsPage } from "./pages/RequestsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { UsersPage } from "./pages/UsersPage";
 import "./index.css";
 
 // el Layout fih el login wel menu, w el safha btitrsam makan el <Outlet />
@@ -15,6 +18,9 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <MyHolidayPage /> },
       { path: "calendar", element: <CalendarPage /> },
+      { path: "requests", element: <RequestsPage /> },
+      { path: "users", element: <UsersPage /> },
+      { path: "settings", element: <SettingsPage /> },
     ],
   },
 ]);

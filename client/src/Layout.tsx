@@ -6,6 +6,9 @@ import { LoginPage } from "./pages/LoginPage";
 const pages = [
   { path: "/", label: "My holiday", roles: ["employee"] },
   { path: "/calendar", label: "Calendar", roles: ["employee", "accountant", "owner"] },
+  { path: "/requests", label: "Requests", roles: ["accountant"] },
+  { path: "/users", label: "Users", roles: ["accountant", "owner"] },
+  { path: "/settings", label: "Settings", roles: ["owner"] },
 ];
 
 export function Layout() {

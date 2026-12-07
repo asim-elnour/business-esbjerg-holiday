@@ -27,3 +27,11 @@ export function getErrorMessage(error: unknown): string {
 export function isExpired(error: unknown): boolean {
   return error instanceof Response && error.status === 401;
 }
+
+// el hsabat bnafs el kalimat elli bil API, w esmhom lal nas. hon marra wahde la kol el safhat
+export const accounts: Record<string, string> = { weeks1to5: "Weeks 1-5", week6: "Week 6" };
+
+// el tarikh bas bala el saa: "2026-12-07T00:00:00" btsir "2026-12-07"
+export function day(value: string | null | undefined) {
+  return value?.slice(0, 10) ?? "";
+}
