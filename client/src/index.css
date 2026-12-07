@@ -157,3 +157,26 @@ nav span {
 .user-form + .user-form {
   margin-top: 1rem;
 }
+
+/* el calendar: amud la kol yom, fa iza ma wisi byitharrak la el jamb */
+.calendar {
+  overflow-x: auto;
+}
+
+/* khana zghire la kol yom; el esm (awwal khana) byidall mitl ma huwwe */
+.calendar td + td,
+.calendar th + th {
+  padding: 0.4rem 0.25rem;
+  text-align: center;
+}
+
+/* weekend aw ijaza rasmiya. fatih, ashan el arqam el ramadi tidall maqrua */
+.off {
+  background: #f5f5f7;
+}
+
+/* ghayib bi ijaza maqbula */
+.away {
+  color: #fff;
+  background: #1d1d1f;
+}

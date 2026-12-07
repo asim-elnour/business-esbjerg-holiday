@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { Layout } from "./Layout";
+import { CalendarPage } from "./pages/CalendarPage";
 import { MyHolidayPage } from "./pages/MyHolidayPage";
 import "./index.css";
 
@@ -11,7 +12,10 @@ const router = createBrowserRouter([
   {
     path: "/",
     element: <Layout />,
-    children: [{ index: true, element: <MyHolidayPage /> }],
+    children: [
+      { index: true, element: <MyHolidayPage /> },
+      { path: "calendar", element: <CalendarPage /> },
+    ],
   },
 ]);
 

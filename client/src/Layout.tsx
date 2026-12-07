@@ -3,7 +3,10 @@ import { useAuth } from "./auth/AuthProvider";
 import { LoginPage } from "./pages/LoginPage";
 
 // kol safha bil menu w meen bishufha; el server kaman byifhas kol talab
-const pages = [{ path: "/", label: "My holiday", roles: ["employee"] }];
+const pages = [
+  { path: "/", label: "My holiday", roles: ["employee"] },
+  { path: "/calendar", label: "Calendar", roles: ["employee", "accountant", "owner"] },
+];
 
 export function Layout() {
   const { token, user, logout } = useAuth();
