@@ -180,3 +180,11 @@ nav span {
   color: #fff;
   background: #1d1d1f;
 }
+
+/* kol yom bi saff wahad: esmo, w saat el bidaya wel nihaya jamb baad */
+.times {
+  display: grid;
+  grid-template-columns: 6rem 1fr 1fr;
+  align-items: center;
+  gap: 0.5rem;
+}
