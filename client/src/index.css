@@ -139,3 +139,21 @@ td:last-child {
   font-size: 0.875rem;
   color: #b00020;
 }
+
+/* el menu foq kol safha: el safhat awwal, w el esm wel logout ala el tarf el tani */
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+nav span {
+  margin-left: auto;
+}
+
+/* form wara form ma byilzaqu */
+.user-form + .user-form {
+  margin-top: 1rem;
+}
