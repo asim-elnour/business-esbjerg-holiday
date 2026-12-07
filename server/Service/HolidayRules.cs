@@ -17,6 +17,9 @@ public static class HolidayRules
     public const string Declined = "declined";
     public const string Cancelled = "cancelled";
 
+    // el ledger byiktobha marra w byqarenha marten, fa maktube hon marra wahde
+    public const string Expired = "expired";
+
     public static decimal HoursOn(Schedule schedule, DayOfWeek day)
     {
         var (from, to) = day switch
@@ -199,7 +202,7 @@ public static class HolidayRules
                 }
 
                 var rest = lines.Where(l => l.Expires == period.UseTo).Sum(l => l.Hours);
-                if (rest > 0) lines.Add(new LedgerLine(day, "expired", -rest, period.UseTo));
+                if (rest > 0) lines.Add(new LedgerLine(day, Expired, -rest, period.UseTo));
             }
         }
 
@@ -223,7 +226,7 @@ public static class HolidayRules
         foreach (var period in UsableOn(account, today))
         {
             var lines = Ledger(user, schedules, settings, daysOff, requests, account, period.UseTo);
-            var left = lines.Where(l => l.Expires == period.UseTo && l.Kind != "expired").Sum(l => l.Hours);
+            var left = lines.Where(l => l.Expires == period.UseTo && l.Kind != Expired).Sum(l => l.Hours);
             expiries.Add(new Expiry(period.UseTo, Math.Round(left, 2)));
         }
 
@@ -239,7 +242,7 @@ public static class HolidayRules
         var monthEnd = new DateTime(lastDay.Year, lastDay.Month, DateTime.DaysInMonth(lastDay.Year, lastDay.Month));
         var lines = Ledger(user, schedules, settings, daysOff, requests, account, monthEnd);
 
-        return Math.Round(lines.Where(l => l.Expires >= lastDay && l.Kind != "expired").Sum(l => l.Hours), 2);
+        return Math.Round(lines.Where(l => l.Expires >= lastDay && l.Kind != Expired).Sum(l => l.Hours), 2);
     }
 
     // kol el ayyam min el awwal lal akher, hatta el weekend
@@ -349,7 +352,9 @@ public static class HolidayRules
     {
         if (SettingOn(settings, "transfer_enabled", today) == 0) throw new InvalidOperationException("Transfer is not allowed");
 
-        if (hours <= 0 || hours > WeeklyHours(ScheduleOn(schedules, today)!)) throw new ValidationException("You can transfer at most 1 week");
+        // elli lissa ma bada shughl ma elo schedule el yom, fa ma fi usbu nqisu fih
+        var schedule = ScheduleOn(schedules, today) ?? throw new InvalidOperationException("You haven't started yet");
+        if (hours <= 0 || hours > WeeklyHours(schedule)) throw new ValidationException("You can transfer at most 1 week");
 
         // naql wahad bas min kol fatra, ashan ma yisir aktar min usbu
         var from = TransferFrom(today);
