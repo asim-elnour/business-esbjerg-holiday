@@ -49,3 +49,52 @@ jobs:
       - name: Build
         working-directory: ./client
         run: bun run build
+
+  # el app kollo shaghal: el test-db, el API, el client, w Playwright bi 3 browsers
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v1
+        with:
+          bun-version: latest
+
+      - name: Install the client
+        working-directory: ./client
+        run: bun install
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: './tests/E2ETests/package-lock.json'
+
+      - name: Install the tests
+        working-directory: ./tests/E2ETests
+        run: npm ci
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Start the test database
+        run: docker compose up -d --wait test-db
+
+      # el build awwal, ashan el API tibda fawran. el & yani bil background, w el steps el jaye ma btistanna
+      - name: Start the API
+        run: |
+          dotnet build server/Api
+          dotnet run --project server/Api --no-build --launch-profile e2e &
+
+      - name: Install the browsers
+        working-directory: ./tests/E2ETests
+        run: npx playwright install --with-deps
+
+      - name: Run the E2E tests
+        working-directory: ./tests/E2ETests
+        run: npx playwright test
