@@ -36,10 +36,19 @@ export function CalendarPage() {
 
   // kol ma el shahr yitghayyar. getMonth() byibda min 0, w el API min 1
   useEffect(() => {
+    // iza el shahr tghayyar w jawab el shahr el qadim wisil mteakhkher, bnitjahalo
+    let ignore = false;
     api.requests
       .requestsGetCalendar({ year: month.getFullYear(), month: month.getMonth() + 1 })
-      .then(setRows)
-      .catch(showError);
+      .then(result => {
+        if (!ignore) setRows(result);
+      })
+      .catch((error: unknown) => {
+        if (!ignore) showError(error);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [month]);
 
   // Date bizabbet el sana lahala: baad December byiji January

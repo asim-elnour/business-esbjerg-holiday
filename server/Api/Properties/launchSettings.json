@@ -10,6 +10,17 @@
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       }
+    },
+    "e2e": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5252",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "DB": "Host=localhost;Port=5433;Database=holiday;Username=postgres;Password=postgres",
+        "JwtSecret": "a-secret-that-is-only-used-in-these-tests",
+        "OwnerEmail": "owner@businessesbjerg.com",
+        "OwnerPassword": "Secret123"
+      }
     }
   }
 }

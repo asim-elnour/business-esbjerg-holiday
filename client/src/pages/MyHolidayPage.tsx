@@ -26,14 +26,6 @@ export function MyHolidayPage() {
     else setError(getErrorMessage(error));
   }
 
-  async function loadBalances() {
-    try {
-      setBalances(await api.balances.balancesGetMine({ date: date || undefined }));
-    } catch (error) {
-      showError(error);
-    }
-  }
-
   async function loadRequests() {
     try {
       setRequests(await api.requests.requestsGetMine());
@@ -44,7 +36,19 @@ export function MyHolidayPage() {
 
   // awwal marra, w kol ma el tarikh yitghayyar
   useEffect(() => {
-    loadBalances();
+    // lamma nktub el tarikh kol raqam bil sana byibaat talab, fa jawab el tarikh el qadim bnitjahalo
+    let ignore = false;
+    api.balances
+      .balancesGetMine({ date: date || undefined })
+      .then(result => {
+        if (!ignore) setBalances(result);
+      })
+      .catch((error: unknown) => {
+        if (!ignore) showError(error);
+      });
+    return () => {
+      ignore = true;
+    };
   }, [date]);
 
   useEffect(() => {
@@ -60,7 +64,7 @@ export function MyHolidayPage() {
       setFirstDay("");
       setLastDay("");
       // el talab el mustanni bihjiz saato, fa el saldo baad ayyamo byinzal
-      await loadBalances();
+      setBalances(await api.balances.balancesGetMine({ date: date || undefined }));
       await loadRequests();
     } catch (error) {
       showError(error);

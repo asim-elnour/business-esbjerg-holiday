@@ -99,27 +99,34 @@ export function UsersPage() {
     }
   }
 
-  async function loadSchedules(userId: string) {
-    try {
-      setSchedules(await api.users.usersGetSchedules({ userId }));
-    } catch (error) {
-      showError(error);
-    }
-  }
-
   useEffect(() => {
     loadUsers();
   }, []);
 
-  // bnfaddi el jadawel el qadime ashan ma yibanu taht esm mowazzaf tani
+  // lamma yinfatah mowazzaf tani: bnfaddi el jadawel el qadime, w jawab el mowazzaf el qadim bnitjahalo
+  useEffect(() => {
+    if (!selected) return;
+    let ignore = false;
+    setSchedules([]);
+    api.users
+      .usersGetSchedules({ userId: selected.id })
+      .then(result => {
+        if (!ignore) setSchedules(result);
+      })
+      .catch((error: unknown) => {
+        if (!ignore) showError(error);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [selected]);
+
   function handleEdit(employee: UserResponse) {
     setError("");
     setSelected(employee);
-    setSchedules([]);
     setValidFrom("");
     setNewWeek(fullTime);
     setLastDay(day(employee.lastDay));
-    loadSchedules(employee.id);
   }
 
   function handleClose() {
@@ -136,7 +143,7 @@ export function UsersPage() {
       await api.users.usersAddSchedule({ userId: selected.id, validFrom, week: newWeek });
       setValidFrom("");
       setNewWeek(fullTime);
-      await loadSchedules(selected.id);
+      setSchedules(await api.users.usersGetSchedules({ userId: selected.id }));
     } catch (error) {
       showError(error);
     }
