@@ -119,7 +119,7 @@ public class RequestsControllerTests(CustomWebApplicationFactory factory) : ICla
     }
 
     [Fact]
-    public async Task Approve_And_Decline_AsAccountant_UpdateCalendarAndFreeTheDays()
+    public async Task Approve_And_Decline_AsAccountant_UpdateCalendarAndNeverCancelAStartedHoliday()
     {
         // Arrange: Finn bitlub usbu fi January w usbu fi February
         var owner = await Owner();
@@ -147,6 +147,19 @@ public class RequestsControllerTests(CustomWebApplicationFactory factory) : ICla
         var calendarAfter = await finn.GetFromJsonAsync<List<CalendarRow>>("/Requests/GetCalendar?year=2027&month=1");
         var balanceAfter = await Weeks1To5On(finn, new DateTime(2027, 1, 8));
 
+        // Finn bitlub yilghi February kaman, bas el muhasib ma biqarrer illa bi awwal yom el ijaza
+        var secondFebruary = (await februaryAgain.Content.ReadFromJsonAsync<RequestResponse>())!;
+        await accounting.PatchAsync($"/Requests/Approve?requestId={secondFebruary.Id}", null);
+        var lateCancelAsked = await finn.PostAsync($"/Requests/AskCancel?holidayId={secondFebruary.Id}", null);
+        var lateCancel = (await lateCancelAsked.Content.ReadFromJsonAsync<RequestResponse>())!;
+
+        // el saa btimshi la awwal yom bil ijaza, w baadein btirjaa la 1 December lal tests el tanye
+        factory.Clock.FakeNow = new DateTime(2027, 2, 1);
+        var lateApproved = await accounting.PatchAsync($"/Requests/Approve?requestId={lateCancel.Id}", null);
+        var lateDeclined = await accounting.PatchAsync($"/Requests/Decline?requestId={lateCancel.Id}", null);
+        factory.Clock.FakeNow = new DateTime(2026, 12, 1);
+        var mineAtTheEnd = await finn.GetFromJsonAsync<List<RequestResponse>>("/Requests/GetMine");
+
         // Assert: el maqbula bil calendar bi ayyamha el khamse, w el muhasib biqarrer marra wahde
         Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, approvedTwice.StatusCode);
@@ -164,5 +177,11 @@ public class RequestsControllerTests(CustomWebApplicationFactory factory) : ICla
         Assert.Equal(HolidayRules.Cancelled, mine!.Single(r => r.Id == january.Id).Status);
         Assert.Empty(calendarAfter!.Single(r => r.Name == "Finn").Days);
         Assert.Equal(61.57m, balanceAfter);
+
+        // ijaza bdat ma btitlagha: el server byifhas tani lamma el muhasib biqarrer, fa bas el rafd byimshi
+        Assert.Equal(HttpStatusCode.OK, lateCancelAsked.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, lateApproved.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, lateDeclined.StatusCode);
+        Assert.Equal(HolidayRules.Approved, mineAtTheEnd!.Single(r => r.Id == secondFebruary.Id).Status);
     }
 }

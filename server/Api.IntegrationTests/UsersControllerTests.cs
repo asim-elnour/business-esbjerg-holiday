@@ -54,13 +54,17 @@ public class UsersControllerTests(CustomWebApplicationFactory factory) : IClassF
         Assert.Equal(new[] { new DateTime(2026, 8, 31), new DateTime(2026, 12, 7) }, history.Select(s => s.ValidFrom));
         Assert.Null(history[1].Week.FridayFrom);
 
+        // meen zad kol schedule w imta: el owner lamma zad Anna, w el muhasib el part time
+        Assert.Equal(new[] { "System owner", "Accounting" }, history.Select(s => s.CreatedByName));
+        Assert.Equal(factory.Clock.Now, history[1].CreatedAt.LocalDateTime);
+
         // el password hash ma byitlaa, w Anna btiqdar tidkhol
         Assert.DoesNotContain("password", allUsers, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(HttpStatusCode.OK, annaLogin.StatusCode);
     }
 
     [Fact]
-    public async Task Create_And_AddSchedule_WithWrongRoleOrData_AreRefused()
+    public async Task Create_AddSchedule_And_SetLastDay_WithWrongRoleOrData_AreRefused()
     {
         // Arrange: Bob mowazzaf
         var owner = await Owner();
@@ -79,6 +83,17 @@ public class UsersControllerTests(CustomWebApplicationFactory factory) : IClassF
         var wednesday = await owner.PostAsJsonAsync("/Users/AddSchedule", new AddScheduleRequest(bobId, new DateTime(2026, 12, 9), FullTime));
         var pastMonday = await owner.PostAsJsonAsync("/Users/AddSchedule", new AddScheduleRequest(bobId, new DateTime(2026, 11, 30), FullTime));
 
+        // Bob bitlub usbu fi January, fa akhir yom ma byiji fi nuss el ijaza, w baado ma fi schedule
+        await bob.PostAsJsonAsync("/Requests/Ask", new AskRequest(HolidayRules.Weeks1To5, new DateTime(2027, 1, 4), new DateTime(2027, 1, 8)));
+        var lastDayInHoliday = await owner.PatchAsJsonAsync("/Users/SetLastDay", new SetLastDayRequest(bobId, new DateTime(2027, 1, 6)));
+        var lastDay = await owner.PatchAsJsonAsync("/Users/SetLastDay", new SetLastDayRequest(bobId, new DateTime(2027, 1, 29)));
+        var weekAfterLastDay = await owner.PostAsJsonAsync("/Users/AddSchedule", new AddScheduleRequest(bobId, new DateTime(2027, 2, 1), FullTime));
+
+        // el saa btimshi la baad ma Bob tarak, w baadein btirjaa la 1 December lal tests el tanye
+        factory.Clock.FakeNow = new DateTime(2027, 2, 1);
+        var afterLeaving = await owner.PatchAsJsonAsync("/Users/SetLastDay", new SetLastDayRequest(bobId, new DateTime(2027, 6, 30)));
+        factory.Clock.FakeNow = new DateTime(2026, 12, 1);
+
         // Assert: 403 ghalat el role, 400 ghalat el talab, 409 byitdarab maa el mahfuz
         Assert.Equal(HttpStatusCode.Forbidden, bobCreates.StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, bobAddsSchedule.StatusCode);
@@ -87,5 +102,11 @@ public class UsersControllerTests(CustomWebApplicationFactory factory) : IClassF
         Assert.Equal(HttpStatusCode.Conflict, sameEmail.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, wednesday.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, pastMonday.StatusCode);
+
+        // akhir yom: mish qabl ijaza, la schedule baado, w baad ma tarak ma byitghayyar
+        Assert.Equal(HttpStatusCode.Conflict, lastDayInHoliday.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, lastDay.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, weekAfterLastDay.StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, afterLeaving.StatusCode);
     }
 }
