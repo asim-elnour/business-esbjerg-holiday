@@ -16,8 +16,18 @@ namespace Infrastructure
 	[Table("days_off", Schema = "public")]
 	public class DaysOff
 	{
-		[Column("id"  , IsPrimaryKey = true )] public Guid     Id   { get; set; } // uuid
-		[Column("day"                       )] public DateTime Day  { get; set; } // date
-		[Column("name", CanBeNull    = false)] public string   Name { get; set; } = null!; // text
+		[Column("id"           , IsPrimaryKey = true )] public Guid            Id          { get; set; } // uuid
+		[Column("day"                                )] public DateTime        Day         { get; set; } // date
+		[Column("name"         , CanBeNull    = false)] public string          Name        { get; set; } = null!; // text
+		[Column("deleted_at"                         )] public DateTimeOffset? DeletedAt   { get; set; } // timestamp (6) with time zone
+		[Column("deleted_by_id"                      )] public Guid?           DeletedById { get; set; } // uuid
+
+		#region Associations
+		/// <summary>
+		/// days_off_deleted_by_id_fkey
+		/// </summary>
+		[Association(ThisKey = nameof(DeletedById), OtherKey = nameof(User.Id))]
+		public User? DeletedBy { get; set; }
+		#endregion
 	}
 }

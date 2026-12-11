@@ -16,9 +16,19 @@ namespace Infrastructure
 	[Table("settings", Schema = "public")]
 	public class Setting
 	{
-		[Column("id"        , IsPrimaryKey = true )] public Guid     Id        { get; set; } // uuid
-		[Column("name"      , CanBeNull    = false)] public string   Name      { get; set; } = null!; // text
-		[Column("value"                           )] public decimal  Value     { get; set; } // numeric
-		[Column("valid_from"                      )] public DateTime ValidFrom { get; set; } // date
+		[Column("id"           , IsPrimaryKey = true )] public Guid            Id          { get; set; } // uuid
+		[Column("name"         , CanBeNull    = false)] public string          Name        { get; set; } = null!; // text
+		[Column("value"                              )] public decimal         Value       { get; set; } // numeric
+		[Column("valid_from"                         )] public DateTime        ValidFrom   { get; set; } // date
+		[Column("deleted_at"                         )] public DateTimeOffset? DeletedAt   { get; set; } // timestamp (6) with time zone
+		[Column("deleted_by_id"                      )] public Guid?           DeletedById { get; set; } // uuid
+
+		#region Associations
+		/// <summary>
+		/// settings_deleted_by_id_fkey
+		/// </summary>
+		[Association(ThisKey = nameof(DeletedById), OtherKey = nameof(User.Id))]
+		public User? DeletedBy { get; set; }
+		#endregion
 	}
 }

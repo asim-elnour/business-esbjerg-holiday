@@ -166,7 +166,8 @@ public class HolidayService(HolidayDb db, IDateTimeProvider clock)
         if (year < 2000 || year > 2100 || month < 1 || month > 12) throw new ValidationException("No such month");
         var first = new DateTime(year, month, 1);
         var last = first.AddMonths(1).AddDays(-1);
-        var daysOff = await db.DaysOffs.Select(d => d.Day).ToListAsync();
+        // el yom el mamsuh rijaa yom shughl
+        var daysOff = await db.DaysOffs.Where(d => d.DeletedAt == null).Select(d => d.Day).ToListAsync();
 
         // bas elli kanu bishtghlu bi hadha el shahr
         var employees = await db.Users
@@ -257,8 +258,9 @@ public class HolidayService(HolidayDb db, IDateTimeProvider clock)
     {
         var user = await db.Users.FindAsync(userId) ?? throw new KeyNotFoundException("User not found");
         var schedules = await db.Schedules.Where(s => s.UserId == userId).ToListAsync();
-        var settings = await db.Settings.ToListAsync();
-        var daysOff = await db.DaysOffs.Select(d => d.Day).ToListAsync();
+        // el mamsuh byidall lal history bas, ma byinhasab
+        var settings = await db.Settings.Where(s => s.DeletedAt == null).ToListAsync();
+        var daysOff = await db.DaysOffs.Where(d => d.DeletedAt == null).Select(d => d.Day).ToListAsync();
         var requests = await db.HolidayRequests.Where(r => r.UserId == userId).ToListAsync();
         return new EmployeeData(user, schedules, settings, daysOff, requests);
     }

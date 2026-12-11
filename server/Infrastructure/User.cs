@@ -27,16 +27,34 @@ namespace Infrastructure
 
 		#region Associations
 		/// <summary>
+		/// days_off_deleted_by_id_fkey backreference
+		/// </summary>
+		[Association(ThisKey = nameof(Id), OtherKey = nameof(DaysOff.DeletedById))]
+		public IEnumerable<DaysOff> DaysOffs { get; set; } = null!;
+
+		/// <summary>
 		/// holiday_requests_user_id_fkey backreference
 		/// </summary>
 		[Association(ThisKey = nameof(Id), OtherKey = nameof(HolidayRequest.UserId))]
 		public IEnumerable<HolidayRequest> HolidayRequests { get; set; } = null!;
 
 		/// <summary>
+		/// schedules_created_by_id_fkey backreference
+		/// </summary>
+		[Association(ThisKey = nameof(Id), OtherKey = nameof(Schedule.CreatedById))]
+		public IEnumerable<Schedule> Schedules { get; set; } = null!;
+
+		/// <summary>
 		/// schedules_user_id_fkey backreference
 		/// </summary>
 		[Association(ThisKey = nameof(Id), OtherKey = nameof(Schedule.UserId))]
-		public IEnumerable<Schedule> Schedules { get; set; } = null!;
+		public IEnumerable<Schedule> Schedules1 { get; set; } = null!;
+
+		/// <summary>
+		/// settings_deleted_by_id_fkey backreference
+		/// </summary>
+		[Association(ThisKey = nameof(Id), OtherKey = nameof(Setting.DeletedById))]
+		public IEnumerable<Setting> Settings { get; set; } = null!;
 		#endregion
 	}
 }

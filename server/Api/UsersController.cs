@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service;
@@ -13,7 +14,7 @@ public class UsersController(UserService service) : ControllerBase
     [HttpPost(nameof(Create))]
     public async Task<UserResponse> Create([FromBody] CreateUserRequest request)
     {
-        return await service.Create(request);
+        return await service.Create(request, UserId);
     }
 
     [Authorize(Roles = $"{Roles.Owner},{Roles.Accountant}")]
@@ -35,7 +36,7 @@ public class UsersController(UserService service) : ControllerBase
     [HttpPost(nameof(AddSchedule))]
     public async Task<ScheduleResponse> AddSchedule([FromBody] AddScheduleRequest request)
     {
-        return await service.AddSchedule(request);
+        return await service.AddSchedule(request, UserId);
     }
 
     [Authorize(Roles = $"{Roles.Owner},{Roles.Accountant}")]
@@ -44,4 +45,7 @@ public class UsersController(UserService service) : ControllerBase
     {
         return await service.GetSchedules(userId);
     }
+
+    // meen zad: el id min el token, mish min el talab
+    private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }
