@@ -1,12 +1,12 @@
-import { Fragment, useEffect, useState } from "react";
-import { accounts, api, day, getErrorMessage, isExpired } from "../api.ts";
-import type { EmployeeBalancesResponse, WaitingResponse } from "../api/Api";
+import { useEffect, useState } from "react";
+import { accounts, api, daysOrHours, getErrorMessage, isExpired, kinds } from "../api.ts";
+import type { WaitingResponse } from "../api/Api";
 import { useAuth } from "../auth/AuthProvider";
 
 export function RequestsPage() {
   const { expire } = useAuth();
-  const [waiting, setWaiting] = useState<WaitingResponse[]>([]);
-  const [balances, setBalances] = useState<EmployeeBalancesResponse[]>([]);
+  // null = el jawab lissa ma wisil, ashan "Nothing is waiting." ma yiban ghalat
+  const [waiting, setWaiting] = useState<WaitingResponse[] | null>(null);
   const [error, setError] = useState("");
 
   // 401: el token khilis, fa login min jdid; ghair heik risalet el server
@@ -15,11 +15,9 @@ export function RequestsPage() {
     else setError(getErrorMessage(error));
   }
 
-  // el tnen sawa, ashan el rafd wel ilgha byirajjeu saat lal saldo
   async function load() {
     try {
       setWaiting(await api.requests.requestsGetWaiting());
-      setBalances(await api.balances.balancesGetAll());
     } catch (error) {
       showError(error);
     }
@@ -51,84 +49,53 @@ export function RequestsPage() {
     }
   }
 
-  // el amud bas iza fi mowazzaf elo akhir yom
-  const leaving = balances.some(employee => employee.lastDay != null);
-
   return (
-    <main>
-      <h1>Requests</h1>
+    <>
+      <div className="head">
+        <h1>Requests</h1>
+      </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>What</th>
-            <th>Account</th>
-            <th>Days or hours</th>
-            <th>Warnings</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {waiting.map(({ name, request, warnings }) => (
-            <tr key={request.id}>
-              <td>{name}</td>
-              <td>{request.kind}</td>
-              <td>{accounts[request.account] ?? request.account}</td>
-              <td>
-                {request.kind === "transfer"
-                  ? `${request.hours?.toFixed(2)} h`
-                  : `${day(request.firstDay)} to ${day(request.lastDay)}`}
-              </td>
-              {/* el server byihsib el tahzirat, w el qarar lal muhasib */}
-              <td>{warnings.join(", ")}</td>
-              <td>
-                <button onClick={() => handleApprove(request.id)}>Approve</button>{" "}
-                <button onClick={() => handleDecline(request.id)}>Decline</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="body">
+        {error && <p className="error">{error}</p>}
 
-      {error && <p className="error">{error}</p>}
-
-      <h2>Balances</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Account</th>
-            <th>Today</th>
-            {leaving && <th>Left on the last day</th>}
-            <th>Left when it expires</th>
-          </tr>
-        </thead>
-        <tbody>
-          {/* saff la kol hsab, fa kol mowazzaf elo saffen */}
-          {balances.map(employee => (
-            <Fragment key={employee.userId}>
-              {employee.accounts.map(balance => (
-                <tr key={balance.account}>
-                  <td>{employee.name}</td>
-                  <td>{accounts[balance.account] ?? balance.account}</td>
-                  <td>{balance.today.toFixed(2)} h</td>
-                  {leaving && (
-                    <td>{balance.owed != null && `${day(employee.lastDay)}: ${balance.owed.toFixed(2)} h`}</td>
-                  )}
+        <div className="table">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>What</th>
+                <th>Account</th>
+                <th>Days or hours</th>
+                <th>Warnings</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {waiting?.map(({ name, request, warnings }) => (
+                <tr key={request.id}>
+                  <td>{name}</td>
+                  <td>{kinds[request.kind] ?? request.kind}</td>
+                  <td>{accounts[request.account] ?? request.account}</td>
+                  <td>{daysOrHours(request)}</td>
+                  {/* el server byihsib el tahzirat, w el qarar lal muhasib */}
+                  <td className="wrap">{warnings.join(", ")}</td>
                   <td>
-                    {balance.expiries.map(expiry => (
-                      <div key={expiry.date}>
-                        {day(expiry.date)}: {expiry.hoursLeft.toFixed(2)} h
-                      </div>
-                    ))}
+                    <button onClick={() => handleApprove(request.id)}>Approve</button>{" "}
+                    <button onClick={() => handleDecline(request.id)}>Decline</button>
                   </td>
                 </tr>
               ))}
-            </Fragment>
-          ))}
-        </tbody>
-      </table>
-    </main>
+              {waiting?.length === 0 && (
+                <tr>
+                  <td className="empty" colSpan={6}>
+                    Nothing is waiting.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
   );
 }

@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { api, day, getErrorMessage, isExpired } from "../api.ts";
+import { api, day, getErrorMessage, isExpired, roles, showDay, whenAndWho } from "../api.ts";
 import type { ScheduleResponse, UserResponse, WorkWeek } from "../api/Api";
 import { useAuth } from "../auth/AuthProvider";
+import { Modal } from "../Modal";
 
 // el khams ayyam marra wahde, w el form wel jadwal byimshu aleiha
 const weekdays: { label: string; from: keyof WorkWeek; to: keyof WorkWeek }[] = [
@@ -63,7 +64,8 @@ export function UsersPage() {
   const [users, setUsers] = useState<UserResponse[]>([]);
   const [error, setError] = useState("");
 
-  // el mowazzaf elli fatahna jadawlo
+  // el window el maftuh ("add", "week", "last-day" aw fadi), w el mowazzaf elli fatahnalo
+  const [modal, setModal] = useState("");
   const [selected, setSelected] = useState<UserResponse | null>(null);
   const [schedules, setSchedules] = useState<ScheduleResponse[]>([]);
 
@@ -103,9 +105,9 @@ export function UsersPage() {
     loadUsers();
   }, []);
 
-  // lamma yinfatah mowazzaf tani: bnfaddi el jadawel el qadime, w jawab el mowazzaf el qadim bnitjahalo
+  // window el jadawel: bnfaddi el qadime, w jawab el mowazzaf el qadim bnitjahalo
   useEffect(() => {
-    if (!selected) return;
+    if (modal !== "week" || !selected) return;
     let ignore = false;
     setSchedules([]);
     api.users
@@ -119,19 +121,29 @@ export function UsersPage() {
     return () => {
       ignore = true;
     };
-  }, [selected]);
+  }, [modal, selected]);
 
-  function handleEdit(employee: UserResponse) {
+  function openModal(name: string, person: UserResponse | null) {
     setError("");
-    setSelected(employee);
-    setValidFrom("");
-    setNewWeek(fullTime);
-    setLastDay(day(employee.lastDay));
+    setSelected(person);
+    setLastDay(day(person?.lastDay));
+    setModal(name);
   }
 
-  function handleClose() {
-    setError("");
+  // Cancel, X aw Esc: kol el khanat btfadda, ashan el marra el jaye tibda nadife
+  function closeModal() {
+    setModal("");
     setSelected(null);
+    setError("");
+    setValidFrom("");
+    setNewWeek(fullTime);
+    setLastDay("");
+    setEmail("");
+    setName("");
+    setPassword("");
+    setRole("employee");
+    setFirstDay("");
+    setWeek(fullTime);
   }
 
   async function handleAddSchedule(event: FormEvent<HTMLFormElement>) {
@@ -141,9 +153,7 @@ export function UsersPage() {
 
     try {
       await api.users.usersAddSchedule({ userId: selected.id, validFrom, week: newWeek });
-      setValidFrom("");
-      setNewWeek(fullTime);
-      setSchedules(await api.users.usersGetSchedules({ userId: selected.id }));
+      closeModal();
     } catch (error) {
       showError(error);
     }
@@ -156,6 +166,7 @@ export function UsersPage() {
 
     try {
       await api.users.usersSetLastDay({ userId: selected.id, lastDay });
+      closeModal();
       await loadUsers();
     } catch (error) {
       showError(error);
@@ -169,165 +180,183 @@ export function UsersPage() {
     try {
       // el muhasib ma elo jadwal, w el server byirfod iza baatna wahad
       await api.users.usersCreate({ email, name, password, role, firstDay, week: role === "employee" ? week : null });
-      clearForm();
+      closeModal();
       await loadUsers();
     } catch (error) {
       showError(error);
     }
   }
 
-  function clearForm() {
-    setEmail("");
-    setName("");
-    setPassword("");
-    setRole("employee");
-    setFirstDay("");
-    setWeek(fullTime);
-  }
-
   return (
-    <main>
-      <h1>Users</h1>
+    <>
+      <div className="head">
+        <h1>Users</h1>
+        {isOwner && (
+          <div className="actions">
+            <button className="primary" onClick={() => openModal("add", null)}>
+              Add a user
+            </button>
+          </div>
+        )}
+      </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th>First day</th>
-            <th>Last day</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map(person => (
-            <tr key={person.id}>
-              <td>{person.name}</td>
-              <td>{person.email}</td>
-              <td>{person.role}</td>
-              <td>{day(person.firstDay)}</td>
-              <td>{day(person.lastDay)}</td>
-              <td>
-                {/* bas el mowazzaf elo jadwal w akhir yom */}
-                {person.role === "employee" && <button onClick={() => handleEdit(person)}>Edit</button>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="body">
+        {/* lamma fi window maftuh, el ghalat byiban gowwa */}
+        {error && !modal && <p className="error">{error}</p>}
 
-      {/* wahad bas: ya el mowazzaf elli fatahnah, ya form el user el jdid, ashan el ghalat yban taht el form */}
-      {selected ? (
-        <>
-          <h2>{selected.name}</h2>
-          <p>
-            <button onClick={handleClose}>Close</button>
-          </p>
-
-          {/* kol el jadawel, hatta el qadime, ashan el history */}
+        <div className="table">
           <table>
             <thead>
               <tr>
-                <th>From</th>
-                {weekdays.map(weekday => (
-                  <th key={weekday.label}>{weekday.label}</th>
-                ))}
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>First day</th>
+                <th>Last day</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
-              {schedules.map(schedule => (
-                <tr key={schedule.id}>
-                  <td>{day(schedule.validFrom)}</td>
-                  {weekdays.map(weekday => (
-                    <td key={weekday.label}>
-                      {schedule.week[weekday.from] &&
-                        `${time(schedule.week[weekday.from])}-${time(schedule.week[weekday.to])}`}
-                    </td>
-                  ))}
+              {users.map(person => (
+                <tr key={person.id}>
+                  <td>{person.name}</td>
+                  <td>{person.email}</td>
+                  <td>{roles[person.role] ?? person.role}</td>
+                  <td>{showDay(person.firstDay)}</td>
+                  <td>{showDay(person.lastDay)}</td>
+                  <td>
+                    {/* bas el mowazzaf elo jadwal w akhir yom */}
+                    {person.role === "employee" && (
+                      <>
+                        <button onClick={() => openModal("week", person)}>Work week</button>
+                        {isOwner && (
+                          <>
+                            {" "}
+                            <button onClick={() => openModal("last-day", person)}>Last day</button>
+                          </>
+                        )}
+                      </>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
 
-          <form className="user-form" onSubmit={handleAddSchedule}>
-            <h2>New schedule</h2>
+      {modal === "add" && (
+        <Modal
+          title="Add a user"
+          text="They log in with this email and password. Only employees have work hours."
+          error={error}
+          submit="Save"
+          onSubmit={handleCreate}
+          onClose={closeModal}
+        >
+          <label htmlFor="email">Email</label>
+          <input id="email" type="email" value={email} onChange={event => setEmail(event.target.value)} required />
 
-            <label htmlFor="validFrom">From (a Monday)</label>
-            <input
-              id="validFrom"
-              type="date"
-              value={validFrom}
-              onChange={event => setValidFrom(event.target.value)}
-              required
-            />
+          <label htmlFor="name">Name</label>
+          <input id="name" value={name} onChange={event => setName(event.target.value)} required />
 
-            <WeekInputs week={newWeek} setWeek={setNewWeek} />
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={event => setPassword(event.target.value)}
+            required
+          />
 
-            <button type="submit">Save</button>
-          </form>
+          <label htmlFor="role">Role</label>
+          <select id="role" value={role} onChange={event => setRole(event.target.value)}>
+            <option value="employee">Employee</option>
+            <option value="accountant">Accountant</option>
+          </select>
 
-          {isOwner && (
-            <form className="user-form" onSubmit={handleSetLastDay}>
-              <h2>Last day</h2>
+          <label htmlFor="firstDay">First day</label>
+          <input
+            id="firstDay"
+            type="date"
+            value={firstDay}
+            onChange={event => setFirstDay(event.target.value)}
+            required
+          />
 
-              <label htmlFor="lastDay">Last working day</label>
-              <input
-                id="lastDay"
-                type="date"
-                value={lastDay}
-                onChange={event => setLastDay(event.target.value)}
-                required
-              />
-
-              <button type="submit">Save</button>
-            </form>
-          )}
-        </>
-      ) : (
-        isOwner && (
-          <form className="user-form" onSubmit={handleCreate}>
-            <h2>Add a user</h2>
-
-            <label htmlFor="email">Email</label>
-            <input id="email" type="email" value={email} onChange={event => setEmail(event.target.value)} required />
-
-            <label htmlFor="name">Name</label>
-            <input id="name" value={name} onChange={event => setName(event.target.value)} required />
-
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              value={password}
-              onChange={event => setPassword(event.target.value)}
-              required
-            />
-
-            <label htmlFor="role">Role</label>
-            <select id="role" value={role} onChange={event => setRole(event.target.value)}>
-              <option>employee</option>
-              <option>accountant</option>
-            </select>
-
-            <label htmlFor="firstDay">First day</label>
-            <input
-              id="firstDay"
-              type="date"
-              value={firstDay}
-              onChange={event => setFirstDay(event.target.value)}
-              required
-            />
-
-            {role === "employee" && <WeekInputs week={week} setWeek={setWeek} />}
-
-            <button type="submit">Save</button>
-          </form>
-        )
+          {role === "employee" && <WeekInputs week={week} setWeek={setWeek} />}
+        </Modal>
       )}
 
-      {error && <p className="error">{error}</p>}
-    </main>
+      {modal === "week" && selected && (
+        <Modal
+          title={`Work week: ${selected.name}`}
+          text="A new work week starts on a Monday. The weeks before it stay as they were."
+          wide
+          error={error}
+          submit="Save"
+          onSubmit={handleAddSchedule}
+          onClose={closeModal}
+        >
+          {/* kol el jadawel, hatta el qadime, ashan el history */}
+          <h3>Work weeks so far</h3>
+          <div className="table">
+            <table>
+              <thead>
+                <tr>
+                  <th>From</th>
+                  {weekdays.map(weekday => (
+                    <th key={weekday.label}>{weekday.label}</th>
+                  ))}
+                  <th>Added</th>
+                </tr>
+              </thead>
+              <tbody>
+                {schedules.map(schedule => (
+                  <tr key={schedule.id}>
+                    <td>{showDay(schedule.validFrom)}</td>
+                    {weekdays.map(weekday => (
+                      <td key={weekday.label}>
+                        {schedule.week[weekday.from] &&
+                          `${time(schedule.week[weekday.from])}-${time(schedule.week[weekday.to])}`}
+                      </td>
+                    ))}
+                    {/* el muhasib wel system owner tnenhom bizidu, fa meen w imta */}
+                    <td className="wrap">{whenAndWho(schedule.createdAt, schedule.createdByName)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <h3>New work week</h3>
+          <label htmlFor="validFrom">From (a Monday)</label>
+          <input
+            id="validFrom"
+            type="date"
+            value={validFrom}
+            onChange={event => setValidFrom(event.target.value)}
+            required
+          />
+
+          <WeekInputs week={newWeek} setWeek={setNewWeek} />
+        </Modal>
+      )}
+
+      {modal === "last-day" && selected && (
+        <Modal
+          title={`Last day: ${selected.name}`}
+          text="They earn no more holiday after this day. The accountant sees the hours left on that day."
+          error={error}
+          submit="Save"
+          onSubmit={handleSetLastDay}
+          onClose={closeModal}
+        >
+          <label htmlFor="lastDay">Last working day</label>
+          <input id="lastDay" type="date" value={lastDay} onChange={event => setLastDay(event.target.value)} required />
+        </Modal>
+      )}
+    </>
   );
 }
