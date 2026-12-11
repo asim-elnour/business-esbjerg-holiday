@@ -28,7 +28,10 @@ create table schedules
     thursday_from  time,
     thursday_to    time,
     friday_from    time,
-    friday_to      time
+    friday_to      time,
+    -- el muhasib wel system owner tnenhom bizidu schedules, fa bnkhazzen meen w imta
+    created_at     timestamptz not null default now(),
+    created_by_id  uuid not null references users (id)
 );
 
 -- kind: holiday, cancel aw transfer
@@ -49,10 +52,16 @@ create table holiday_requests
 
 create table days_off
 (
-    id   uuid primary key default gen_random_uuid(),
-    day  date not null unique,
-    name text not null
+    id         uuid primary key default gen_random_uuid(),
+    day        date not null,
+    name       text not null,
+    -- el mamsuh byidall ashan el history: bas bnhutt imta w meen masaho
+    deleted_at timestamptz,
+    deleted_by_id uuid references users (id)
 );
+
+-- yom ijaza wahad la kol tarikh, w el mamsuh ma byinhasab
+create unique index on days_off (day) where deleted_at is null;
 
 -- qeema jdida btibda min tarikh, el qadima btdall lal madi
 create table settings
@@ -61,8 +70,13 @@ create table settings
     name       text not null,
     value      numeric not null,
     valid_from date not null,
-    unique (name, valid_from)
+    -- nafs el shi: el qeema el mamsuha btidall maa imta w meen
+    deleted_at timestamptz,
+    deleted_by_id uuid references users (id)
 );
+
+-- qeema wahde la kol qanun min kol tarikh, w el mamsuha ma btinhasab
+create unique index on settings (name, valid_from) where deleted_at is null;
 
 -- qeyam Business Esbjerg min el awwal, w el system owner bizid qeyam jdida baadein
 insert into settings (name, value, valid_from)
@@ -76,6 +90,7 @@ values ('weeks1to5_days_per_month', 2.08, '2000-01-01'),
        ('transfer_enabled', 0, '2000-01-01');
 
 -- el ijazat el rasmiya bil Danmark, w 24 w 31 December min el sharike
+-- lahad 2028, ashan el talab mumkin lahad sanatein qudam; el sanin el baadha bizidha el owner min Settings
 insert into days_off (day, name)
 values ('2026-01-01', 'Nytårsdag'),
        ('2026-04-02', 'Skærtorsdag'),
@@ -100,4 +115,16 @@ values ('2026-01-01', 'Nytårsdag'),
        ('2027-12-24', 'Juleaftensdag'),
        ('2027-12-25', 'Juledag'),
        ('2027-12-26', '2. juledag'),
-       ('2027-12-31', 'Nytårsaftensdag');
+       ('2027-12-31', 'Nytårsaftensdag'),
+       ('2028-01-01', 'Nytårsdag'),
+       ('2028-04-13', 'Skærtorsdag'),
+       ('2028-04-14', 'Langfredag'),
+       ('2028-04-16', 'Påskedag'),
+       ('2028-04-17', '2. påskedag'),
+       ('2028-05-25', 'Kristi himmelfartsdag'),
+       ('2028-06-04', 'Pinsedag'),
+       ('2028-06-05', '2. pinsedag'),
+       ('2028-12-24', 'Juleaftensdag'),
+       ('2028-12-25', 'Juledag'),
+       ('2028-12-26', '2. juledag'),
+       ('2028-12-31', 'Nytårsaftensdag');
