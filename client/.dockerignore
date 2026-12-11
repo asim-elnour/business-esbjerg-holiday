@@ -1,0 +1,9 @@
+# haja ma btilzam el image, aw mumkin fiha secrets (.env)
+node_modules
+dist
+.git
+.DS_Store
+*.log
+.env
+.env.*
+.idea
