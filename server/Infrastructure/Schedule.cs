@@ -16,21 +16,29 @@ namespace Infrastructure
 	[Table("schedules", Schema = "public")]
 	public class Schedule
 	{
-		[Column("id"            , IsPrimaryKey = true)] public Guid      Id            { get; set; } // uuid
-		[Column("user_id"                            )] public Guid      UserId        { get; set; } // uuid
-		[Column("valid_from"                         )] public DateTime  ValidFrom     { get; set; } // date
-		[Column("monday_from"                        )] public TimeSpan? MondayFrom    { get; set; } // time without time zone
-		[Column("monday_to"                          )] public TimeSpan? MondayTo      { get; set; } // time without time zone
-		[Column("tuesday_from"                       )] public TimeSpan? TuesdayFrom   { get; set; } // time without time zone
-		[Column("tuesday_to"                         )] public TimeSpan? TuesdayTo     { get; set; } // time without time zone
-		[Column("wednesday_from"                     )] public TimeSpan? WednesdayFrom { get; set; } // time without time zone
-		[Column("wednesday_to"                       )] public TimeSpan? WednesdayTo   { get; set; } // time without time zone
-		[Column("thursday_from"                      )] public TimeSpan? ThursdayFrom  { get; set; } // time without time zone
-		[Column("thursday_to"                        )] public TimeSpan? ThursdayTo    { get; set; } // time without time zone
-		[Column("friday_from"                        )] public TimeSpan? FridayFrom    { get; set; } // time without time zone
-		[Column("friday_to"                          )] public TimeSpan? FridayTo      { get; set; } // time without time zone
+		[Column("id"            , IsPrimaryKey = true)] public Guid           Id            { get; set; } // uuid
+		[Column("user_id"                            )] public Guid           UserId        { get; set; } // uuid
+		[Column("valid_from"                         )] public DateTime       ValidFrom     { get; set; } // date
+		[Column("monday_from"                        )] public TimeSpan?      MondayFrom    { get; set; } // time without time zone
+		[Column("monday_to"                          )] public TimeSpan?      MondayTo      { get; set; } // time without time zone
+		[Column("tuesday_from"                       )] public TimeSpan?      TuesdayFrom   { get; set; } // time without time zone
+		[Column("tuesday_to"                         )] public TimeSpan?      TuesdayTo     { get; set; } // time without time zone
+		[Column("wednesday_from"                     )] public TimeSpan?      WednesdayFrom { get; set; } // time without time zone
+		[Column("wednesday_to"                       )] public TimeSpan?      WednesdayTo   { get; set; } // time without time zone
+		[Column("thursday_from"                      )] public TimeSpan?      ThursdayFrom  { get; set; } // time without time zone
+		[Column("thursday_to"                        )] public TimeSpan?      ThursdayTo    { get; set; } // time without time zone
+		[Column("friday_from"                        )] public TimeSpan?      FridayFrom    { get; set; } // time without time zone
+		[Column("friday_to"                          )] public TimeSpan?      FridayTo      { get; set; } // time without time zone
+		[Column("created_at"                         )] public DateTimeOffset CreatedAt     { get; set; } // timestamp (6) with time zone
+		[Column("created_by_id"                      )] public Guid           CreatedById   { get; set; } // uuid
 
 		#region Associations
+		/// <summary>
+		/// schedules_created_by_id_fkey
+		/// </summary>
+		[Association(CanBeNull = false, ThisKey = nameof(CreatedById), OtherKey = nameof(Infrastructure.User.Id))]
+		public User CreatedBy { get; set; } = null!;
+
 		/// <summary>
 		/// schedules_user_id_fkey
 		/// </summary>

@@ -98,3 +98,28 @@ jobs:
       - name: Run the E2E tests
         working-directory: ./tests/E2ETests
         run: npx playwright test
+
+  # bas lamma kol el tests najahat, w bas lamma main itghayyar (mish fi el PRs)
+  deploy:
+    name: Deploy to Fly.io
+    needs: [backend, frontend, e2e]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      # kol app ilha token, ashan el deploy token bishtaghil la app wahad bas
+      - name: Deploy the API
+        working-directory: ./server
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_API }}
+        run: flyctl deploy --remote-only
+
+      - name: Deploy the client
+        working-directory: ./client
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN_CLIENT }}
+        run: flyctl deploy --remote-only

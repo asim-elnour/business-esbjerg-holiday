@@ -17,14 +17,15 @@ async function logIn(page: Page, email: string, password: string) {
 }
 
 async function addUser(page: Page, email: string, name: string, role: string) {
+  await page.getByRole('button', { name: 'Add a user' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Name').fill(name);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByLabel('Role').selectOption(role);
   await page.getByLabel('First day').fill('2026-01-01');
   await page.getByRole('button', { name: 'Save' }).click();
-  // el form byfadda bas lamma el server yiqbal el user
-  await expect(page.getByLabel('Email')).toHaveValue('');
+  // el window bisakkir bas lamma el server yiqbal el user
+  await expect(page.getByRole('dialog')).toBeHidden();
 }
 
 test('The API, the database and the client are up', async ({ page, request }) => {
@@ -55,6 +56,8 @@ test('An employee asks for holiday, the accountant approves it and it shows in t
   const month = String(tuesday.getMonth() + 1).padStart(2, '0');
   const day = String(tuesday.getDate()).padStart(2, '0');
   const date = `${tuesday.getFullYear()}-${month}-${day}`;
+  // el safha btiktub el tarikh yom/shahr/sana
+  const shown = `${day}/${month}/${tuesday.getFullYear()}`;
 
   // el system owner byidif el muhasib w el mowazzaf
   await logIn(page, OWNER_EMAIL, OWNER_PASSWORD);
@@ -65,11 +68,12 @@ test('An employee asks for holiday, the accountant approves it and it shows in t
 
   // el mowazzaf bitlub yom wahad
   await logIn(page, 'anna@businessesbjerg.com', PASSWORD);
+  await page.getByRole('button', { name: 'Ask for holiday' }).click();
   await page.getByLabel('First day').fill(date);
   await page.getByLabel('Last day').fill(date);
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
-  const request = page.getByRole('row').filter({ hasText: `${date} to ${date}` });
-  await expect(request).toContainText('waiting');
+  const request = page.getByRole('row').filter({ hasText: `${shown} to ${shown}` });
+  await expect(request).toContainText('Waiting');
   await page.getByRole('button', { name: 'Log out' }).click();
 
   // el muhasib bishuf el talab maa el tahzir, w biwafeq

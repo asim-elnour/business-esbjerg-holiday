@@ -3,10 +3,12 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { AuthProvider } from "./auth/AuthProvider";
 import { Layout } from "./Layout";
+import { BalancesPage } from "./pages/BalancesPage";
 import { CalendarPage } from "./pages/CalendarPage";
+import { DaysOffPage } from "./pages/DaysOffPage";
 import { MyHolidayPage } from "./pages/MyHolidayPage";
 import { RequestsPage } from "./pages/RequestsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+import { RulesPage } from "./pages/RulesPage";
 import { UsersPage } from "./pages/UsersPage";
 import "./index.css";
 
@@ -17,10 +19,14 @@ const router = createBrowserRouter([
     element: <Layout />,
     children: [
       { index: true, element: <MyHolidayPage /> },
-      { path: "calendar", element: <CalendarPage /> },
       { path: "requests", element: <RequestsPage /> },
+      { path: "balances", element: <BalancesPage /> },
       { path: "users", element: <UsersPage /> },
-      { path: "settings", element: <SettingsPage /> },
+      { path: "calendar", element: <CalendarPage /> },
+      { path: "rules", element: <RulesPage /> },
+      { path: "days-off", element: <DaysOffPage /> },
+      // ay path tani, hatta safha qadime mitl /settings: el Layout byiwaddi la awwal safha bil menu
+      { path: "*" },
     ],
   },
 ]);

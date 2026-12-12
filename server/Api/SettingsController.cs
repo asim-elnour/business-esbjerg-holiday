@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Service;
@@ -24,10 +25,24 @@ public class SettingsController(SettingsService service) : ControllerBase
     }
 
     [Authorize(Roles = Roles.Owner)]
+    [HttpDelete(nameof(DeleteSetting))]
+    public async Task DeleteSetting([FromQuery] Guid settingId)
+    {
+        await service.DeleteSetting(settingId, UserId);
+    }
+
+    [Authorize(Roles = Roles.Owner)]
     [HttpPost(nameof(AddDayOff))]
     public async Task<DayOffResponse> AddDayOff([FromBody] AddDayOffRequest request)
     {
         return await service.AddDayOff(request);
+    }
+
+    [Authorize(Roles = Roles.Owner)]
+    [HttpDelete(nameof(DeleteDayOff))]
+    public async Task DeleteDayOff([FromQuery] Guid dayOffId)
+    {
+        await service.DeleteDayOff(dayOffId, UserId);
     }
 
     // kol wahad bishuf el ijazat el rasmiya bil calendar
@@ -36,4 +51,7 @@ public class SettingsController(SettingsService service) : ControllerBase
     {
         return await service.GetDaysOff();
     }
+
+    // meen masah: el id min el token, mish min el talab
+    private Guid UserId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 }

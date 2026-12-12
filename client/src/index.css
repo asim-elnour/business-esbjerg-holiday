@@ -140,27 +140,276 @@ td:last-child {
   color: #b00020;
 }
 
-/* el menu foq kol safha: el safhat awwal, w el esm wel logout ala el tarf el tani */
+/* el app bimla el shashe: el menu, foq el safha w el footer byidallu, bas el nuss byitharrak */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* el menu ala el shmal w el safha jambo */
+.shell {
+  display: grid;
+  grid-template-columns: 16rem 1fr;
+  height: 100%;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: 1.25rem 1rem;
+  overflow-y: auto;
+  background: #fff;
+  border-right: 1px solid #e8e8ed;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.brand img {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
 nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+nav button {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.9375rem;
+  text-align: left;
+  background: transparent;
+  border-radius: 10px;
+}
+
+nav button:hover {
+  background: #f5f5f7;
+}
+
+/* el safha elli inta fiha, w el zirr el muhim bil safha: aswad mitl Save */
+nav [aria-current="page"],
+.primary {
+  color: #fff;
+  background: #1d1d1f;
+}
+
+nav [aria-current="page"]:hover,
+.primary:hover {
+  background: #424245;
+}
+
+.group {
+  margin: 1rem 0 0.25rem;
+  padding: 0 0.75rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #6e6e73;
+}
+
+/* meen fatih, taht el menu */
+.account {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 1rem;
+  border-top: 1px solid #e8e8ed;
+}
+
+/* el dayra tuulha tuul el satrein jamba: 2 x 1.25rem */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  background: #e8e8ed;
+  border-radius: 50%;
+}
+
+.who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25rem;
+}
+
+.who small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #6e6e73;
+}
+
+/* kalam aadi bi satr la halo taht el dayra */
+.role {
+  width: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: #6e6e73;
+}
+
+.account button {
+  width: 100%;
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* foq el safha: el esm w azrarha, ma byitharrak */
+.head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-top: 1.75rem;
+  padding-bottom: 0.5rem;
+}
+
+.head h1 {
+  margin: 0;
+}
+
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  margin-bottom: 2rem;
 }
 
-nav span {
-  margin-left: auto;
+/* el azrar ma byitharraku lamma esm el shahr yitghayyar */
+.month {
+  min-width: 9rem;
+  text-align: center;
 }
 
-/* form wara form ma byilzaqu */
-.user-form + .user-form {
+/* el nuss: bas hadha byitharrak, w ajzao taht baad */
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 1.5rem;
+}
+
+/* ma fi shi bil nuss byinkebes */
+.body > * {
+  flex-shrink: 0;
+}
+
+.body h2 {
+  margin: 1.5rem 0 0;
+}
+
+footer {
+  flex: none;
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+  font-size: 0.8125rem;
+  color: #6e6e73;
+  text-align: center;
+  border-top: 1px solid #e8e8ed;
+}
+
+/* ala shashe kbire el safha akthar shi 80rem areed */
+.head,
+.body,
+footer {
+  padding-inline: max(2rem, (100% - 80rem) / 2);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: #6e6e73;
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.filter input {
+  width: auto;
+}
+
+/* kol jadwal kart byitharrak la halo: el raas byidall foq, bas el sufuf btitharrak */
+.table {
   margin-top: 1rem;
+  overflow: auto;
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 8%);
 }
 
-/* el calendar: amud la kol yom, fa iza ma wisi byitharrak la el jamb */
-.calendar {
-  overflow-x: auto;
+.table table {
+  margin: 0;
+  box-shadow: none;
+}
+
+/* akhir jadwal byakhud el makan elli baqi: mish aqall min 12rem (3 sufuf taqriban), w mish atwal min sufufo */
+.body > .table:last-child {
+  flex: 1 0 12rem;
+  max-height: max-content;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+}
+
+/* raas akhir amud ala nafs el jamb mitl khanato */
+th:last-child {
+  text-align: right;
+}
+
+/* "Weeks 1-5" wel tawarikh ma byinkasru bil nuss, bas el kalam el tawil mitl el tahzirat */
+td {
+  white-space: nowrap;
+}
+
+td.wrap {
+  min-width: 10rem;
+  white-space: normal;
+}
+
+td.empty {
+  padding: 2rem 1rem;
+  color: #6e6e73;
+  text-align: center;
+}
+
+/* yom fat aw qeema khilset: ramadi */
+.past td {
+  color: #6e6e73;
 }
 
 /* khana zghire la kol yom; el esm (awwal khana) byidall mitl ma huwwe */
@@ -181,10 +430,286 @@ nav span {
   background: #1d1d1f;
 }
 
+/* bil calendar el "Away" byidall taht w el asami ala el shmal, w bas el ayyam btitharrak */
+tfoot th {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #fff;
+  border-top: 1px solid #e8e8ed;
+  border-bottom: 0;
+}
+
+.calendar th:first-child,
+.calendar td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+}
+
+/* el zawiytein foq kol shi byimurr tahthom */
+.calendar thead th:first-child,
+.calendar tfoot th:first-child {
+  z-index: 2;
+}
+
 /* kol yom bi saff wahad: esmo, w saat el bidaya wel nihaya jamb baad */
 .times {
   display: grid;
   grid-template-columns: 6rem 1fr 1fr;
   align-items: center;
   gap: 0.5rem;
+}
+
+.times input {
+  min-width: 0;
+}
+
+/* safhet el login: el esm, el title w el form bil nuss */
+.login {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.login-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 2rem 1rem;
+}
+
+.login-main h1 {
+  margin: 0;
+}
+
+.login .user-form {
+  width: 100%;
+}
+
+/* el window: el esm foq, el khanat bil nuss (btitharrak), el azrar taht */
+dialog {
+  box-sizing: border-box;
+  width: 30rem;
+  max-width: calc(100% - 2rem);
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  overflow: hidden;
+  color: inherit;
+  border: 0;
+  border-radius: 18px;
+  box-shadow: 0 8px 32px rgb(0 0 0 / 20%);
+}
+
+/* bas lamma yinfatah, ghair heik el browser ma byiqdar ykhabbih */
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 40%);
+}
+
+/* lal window elli fih jadwal el ayyam: 7 amdan maa Added, fa awsaa */
+dialog.wide {
+  width: 60rem;
+}
+
+.window-head {
+  flex: none;
+  padding: 1.25rem 3.75rem 1rem 1.5rem;
+  border-bottom: 1px solid #e8e8ed;
+}
+
+.window-head h2 {
+  margin: 0;
+}
+
+.window-head .hint {
+  margin-top: 0.25rem;
+}
+
+/* el X: icon ala satr el esm bala dayra, bas byighmaq lamma tuqaf aleih */
+.close {
+  position: absolute;
+  top: 1.2rem;
+  right: 1.25rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  color: #6e6e73;
+  background: transparent;
+  border-radius: 8px;
+}
+
+.close:hover {
+  color: #1d1d1f;
+  background: transparent;
+}
+
+/* khattein mitqataein bi lon el kalam */
+.close svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+dialog form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.window-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+}
+
+.window-body > * {
+  flex-shrink: 0;
+}
+
+.window-body p {
+  margin: 0;
+}
+
+.window-body h3 {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.window-body h3:first-child {
+  margin-top: 0;
+}
+
+.window-body .table {
+  margin: 0.25rem 0 0.5rem;
+}
+
+/* el ghalat bi satr la halo foq el azrar */
+.window-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 1rem 1.5rem;
+  border-top: 1px solid #e8e8ed;
+}
+
+.window-foot .error {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.window-foot button {
+  margin: 0;
+  padding: 0.6rem 1.2rem;
+  font-size: 0.875rem;
+}
+
+/* el masih ahmar */
+button.danger {
+  background: #b00020;
+}
+
+button.danger:hover {
+  background: #8e001a;
+}
+
+/* el telefon wel tablet: el menu btsir shreet foq, w el safha kolha btitharrak */
+@media (max-width: 64rem) {
+  .shell {
+    display: block;
+    height: auto;
+  }
+
+  .side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border: 0;
+    border-bottom: 1px solid #e8e8ed;
+  }
+
+  nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    order: 1;
+    width: 100%;
+  }
+
+  .group,
+  .who,
+  .role {
+    display: none;
+  }
+
+  .account {
+    flex-wrap: nowrap;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .account button {
+    width: auto;
+  }
+
+  main {
+    display: block;
+  }
+
+  /* el safha btitharrak hon, fa el kart byakhud tuul la halo */
+  .body > .table:last-child {
+    flex: none;
+    max-height: 75vh;
+  }
+
+  .head,
+  .body,
+  footer {
+    padding-inline: 1rem;
+  }
+
+  .head {
+    padding-top: 1.25rem;
+  }
+
+  .window-head {
+    padding-left: 1rem;
+  }
+
+  .window-body,
+  .window-foot {
+    padding-inline: 1rem;
+  }
+
+  .close {
+    right: 0.75rem;
+  }
+
+  /* el makan dayyeq: el kalam el tawil ("Deleted ... by ...", el tahzirat) byinkasar bala el 10rem */
+  td.wrap {
+    min-width: 0;
+  }
 }

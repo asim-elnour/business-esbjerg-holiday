@@ -11,7 +11,7 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
     public const string EmailDomain = "@businessesbjerg.com";
     public const int MinPasswordLength = 8;
 
-    public async Task<UserResponse> Create(CreateUserRequest request)
+    public async Task<UserResponse> Create(CreateUserRequest request, Guid createdById)
     {
         // 1) el talab nafso
         var email = request.Email.Trim().ToLower();
@@ -49,7 +49,7 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
         // el user w awwal schedule sawa, aw wala wahad
         using var transaction = await db.BeginTransactionAsync();
         await db.InsertAsync(user);
-        if (request.Week != null) await db.InsertAsync(NewSchedule(user.Id, MondayOf(user.FirstDay), request.Week));
+        if (request.Week != null) await db.InsertAsync(NewSchedule(user.Id, MondayOf(user.FirstDay), request.Week, createdById));
         await transaction.CommitAsync();
 
         return UserResponse.From(user);
@@ -65,11 +65,18 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
     {
         if (request.LastDay == null) throw new ValidationException("Last day is required");
         var lastDay = request.LastDay.Value.Date;
-        if (lastDay < clock.Now.Date) throw new ValidationException("The last day can't be in the past");
+        var today = clock.Now.Date;
+        if (lastDay < today) throw new ValidationException("The last day can't be in the past");
 
         var user = await db.Users.FindAsync(request.UserId) ?? throw new KeyNotFoundException("User not found");
         if (user.Role != Roles.Employee) throw new InvalidOperationException("Only an employee has a last day");
+        // tarak khalas: lau tghayyar, el ayyam baado bitsir shughl w el hsab el qadim byitghayyar
+        if (user.LastDay < today) throw new InvalidOperationException("This person has already left");
         if (lastDay < user.FirstDay) throw new InvalidOperationException("The last day is before the first day");
+        // ijaza baad akhir yom ma bitsir: lazem tinrafad aw titlagha awwal
+        if (await db.HolidayRequests.AnyAsync(r => r.UserId == user.Id && r.Kind == HolidayRules.Holiday
+                && (r.Status == HolidayRules.Waiting || r.Status == HolidayRules.Approved) && r.LastDay > lastDay))
+            throw new InvalidOperationException("This person has holiday after that day");
 
         user.LastDay = lastDay;
         await db.UpdateAsync(user);
@@ -77,7 +84,7 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
     }
 
     // schedule jdid min yom ithnein, w el qadim byidall ashan el history
-    public async Task<ScheduleResponse> AddSchedule(AddScheduleRequest request)
+    public async Task<ScheduleResponse> AddSchedule(AddScheduleRequest request, Guid createdById)
     {
         if (request.ValidFrom == null) throw new ValidationException("Valid from is required");
         var validFrom = request.ValidFrom.Value.Date;
@@ -88,18 +95,27 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
 
         var user = await db.Users.FindAsync(request.UserId) ?? throw new KeyNotFoundException("User not found");
         if (user.Role != Roles.Employee) throw new InvalidOperationException("Only an employee has a work schedule");
+        // baad akhir yom ma fi shughl, fa ma fi schedule
+        if (user.LastDay < validFrom) throw new InvalidOperationException("A schedule can't start after the last day");
         if (await db.Schedules.AnyAsync(s => s.UserId == user.Id && s.ValidFrom == validFrom))
             throw new InvalidOperationException("There is already a schedule from that Monday");
 
-        var schedule = NewSchedule(user.Id, validFrom, request.Week);
+        var schedule = NewSchedule(user.Id, validFrom, request.Week, createdById);
         await db.InsertAsync(schedule);
-        return ScheduleResponse.From(schedule);
+        // nafs shakl GetSchedules, maa esm elli zado
+        return ScheduleResponse.From(await db.Schedules.LoadWith(s => s.CreatedBy).FirstAsync(s => s.Id == schedule.Id));
     }
 
+    // kol el schedules maa meen zad kol wahad w imta
     public async Task<List<ScheduleResponse>> GetSchedules(Guid userId)
     {
         _ = await db.Users.FindAsync(userId) ?? throw new KeyNotFoundException("User not found");
-        return await db.Schedules.Where(s => s.UserId == userId).OrderBy(s => s.ValidFrom).Select(s => ScheduleResponse.From(s)).ToListAsync();
+        return await db.Schedules
+            .LoadWith(s => s.CreatedBy)
+            .Where(s => s.UserId == userId)
+            .OrderBy(s => s.ValidFrom)
+            .Select(s => ScheduleResponse.From(s))
+            .ToListAsync();
     }
 
     // kol yom: ya el tnein fadyin (ma fi shughl), ya el tnein maktubin w el bidaya qabl el nihaya
@@ -124,7 +140,8 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
     // el ithnein min nafs el usbu: Sunday 0, Monday 1 ... fa (yom + 6) % 7 = ayyam min el ithnein
     private static DateTime MondayOf(DateTime day) => day.AddDays(-(((int)day.DayOfWeek + 6) % 7));
 
-    private static Schedule NewSchedule(Guid userId, DateTime validFrom, WorkWeek week) => new()
+    // el muhasib wel system owner tnenhom bizidu schedules, fa kol wahad maa meen zado w imta
+    private Schedule NewSchedule(Guid userId, DateTime validFrom, WorkWeek week, Guid createdById) => new()
     {
         Id = Guid.NewGuid(),
         UserId = userId,
@@ -133,7 +150,9 @@ public class UserService(HolidayDb db, IPasswordHasher hasher, IDateTimeProvider
         TuesdayFrom = week.TuesdayFrom, TuesdayTo = week.TuesdayTo,
         WednesdayFrom = week.WednesdayFrom, WednesdayTo = week.WednesdayTo,
         ThursdayFrom = week.ThursdayFrom, ThursdayTo = week.ThursdayTo,
-        FridayFrom = week.FridayFrom, FridayTo = week.FridayTo
+        FridayFrom = week.FridayFrom, FridayTo = week.FridayTo,
+        CreatedAt = clock.Now.ToUniversalTime(),
+        CreatedById = createdById
     };
 }
 
@@ -151,9 +170,10 @@ public record WorkWeek(
     TimeSpan? ThursdayFrom, TimeSpan? ThursdayTo,
     TimeSpan? FridayFrom, TimeSpan? FridayTo);
 
-public record ScheduleResponse(Guid Id, Guid UserId, DateTime ValidFrom, WorkWeek Week)
+// CreatedBy lazem yinzal maa LoadWith, ashan esmo
+public record ScheduleResponse(Guid Id, Guid UserId, DateTime ValidFrom, WorkWeek Week, DateTimeOffset CreatedAt, string CreatedByName)
 {
     public static ScheduleResponse From(Schedule s) => new(s.Id, s.UserId, s.ValidFrom, new WorkWeek(
         s.MondayFrom, s.MondayTo, s.TuesdayFrom, s.TuesdayTo, s.WednesdayFrom, s.WednesdayTo,
-        s.ThursdayFrom, s.ThursdayTo, s.FridayFrom, s.FridayTo));
+        s.ThursdayFrom, s.ThursdayTo, s.FridayFrom, s.FridayTo), s.CreatedAt, s.CreatedBy.Name);
 }

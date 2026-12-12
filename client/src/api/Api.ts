@@ -107,6 +107,9 @@ export interface SettingResponse {
   value: number;
   /** @format date-time */
   validFrom: string;
+  /** @format date-time */
+  deletedAt?: string | null;
+  deletedByName?: string | null;
 }
 
 export interface AddSettingRequest {
@@ -123,6 +126,9 @@ export interface DayOffResponse {
   /** @format date-time */
   day: string;
   name: string;
+  /** @format date-time */
+  deletedAt?: string | null;
+  deletedByName?: string | null;
 }
 
 export interface AddDayOffRequest {
@@ -179,6 +185,9 @@ export interface ScheduleResponse {
   /** @format date-time */
   validFrom: string;
   week: WorkWeek;
+  /** @format date-time */
+  createdAt: string;
+  createdByName: string;
 }
 
 export interface AddScheduleRequest {
@@ -219,6 +228,16 @@ export interface RequestsGetCalendarParams {
   year?: number;
   /** @format int32 */
   month?: number;
+}
+
+export interface SettingsDeleteSettingParams {
+  /** @format guid */
+  settingId?: string;
+}
+
+export interface SettingsDeleteDayOffParams {
+  /** @format guid */
+  dayOffId?: string;
 }
 
 export interface UsersGetSchedulesParams {
@@ -765,6 +784,26 @@ export class Api<
      * No description
      *
      * @tags Settings
+     * @name SettingsDeleteSetting
+     * @request DELETE:/Settings/DeleteSetting
+     * @secure
+     */
+    settingsDeleteSetting: (
+      query: SettingsDeleteSettingParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<void, any>({
+        path: `/Settings/DeleteSetting`,
+        method: "DELETE",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Settings
      * @name SettingsAddDayOff
      * @request POST:/Settings/AddDayOff
      * @secure
@@ -777,6 +816,26 @@ export class Api<
         secure: true,
         type: ContentType.Json,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Settings
+     * @name SettingsDeleteDayOff
+     * @request DELETE:/Settings/DeleteDayOff
+     * @secure
+     */
+    settingsDeleteDayOff: (
+      query: SettingsDeleteDayOffParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<void, any>({
+        path: `/Settings/DeleteDayOff`,
+        method: "DELETE",
+        query: query,
+        secure: true,
         ...params,
       }),
 

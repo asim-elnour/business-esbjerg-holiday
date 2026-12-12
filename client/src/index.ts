@@ -3,7 +3,11 @@ import index from "./index.html";
 
 const server = serve({
   routes: {
-    // kol el paths btrudd index.html, w React Router bikhtar el safha
+    // robots.txt haqiqi badal index.html, ashan Google yifham shu masmuh
+    // masmuh kol shi: bala login ma byiban ghair safhet el login
+    "/robots.txt": new Response("User-agent: *\nAllow: /\n"),
+
+    // kol el paths el tanye btrudd index.html, w React Router bikhtar el safha
     "/*": index,
   },
 

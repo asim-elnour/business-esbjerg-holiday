@@ -1,0 +1,23 @@
+app = 'business-esbjerg-holiday-api'
+# Frankfurt jamb el database fi Render, ashan el API bisaal el database kaza marra fi kol click
+primary_region = 'fra'
+
+[build]
+  dockerfile = 'Dockerfile'
+
+# DB, JwtSecret w el owner mish hina: kollhom secrets fi Fly (fly secrets set)
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = 'suspend'
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ['app']
+
+# 512 mish 256: kol login bistakhdim 64 MB lal password, w be 256 talat logins sawa fashalu
+[[vm]]
+  memory = '512mb'
+  cpu_kind = 'shared'
+  cpus = 1
+  memory_mb = 512
