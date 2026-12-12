@@ -29,7 +29,8 @@ export function LoginPage() {
   // bala menu: el esm w el form bil nuss, w el footer taht
   return (
     <div className="login">
-      <div className="login-main">
+      {/* main badal div, ashan el screen reader yilaqi el mohtawa dughri */}
+      <main className="login-main">
         <div className="brand">
           <img src={icon} alt="" />
           <span>Business Esbjerg Holiday</span>
@@ -63,7 +64,7 @@ export function LoginPage() {
             {isLoading ? "Logging in..." : "Log in"}
           </button>
         </form>
-      </div>
+      </main>
 
       <footer>© 2026 Business Esbjerg</footer>
     </div>
